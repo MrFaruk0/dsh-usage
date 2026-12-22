@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>dsh-usage — synthetic product demo</title>
+  <style>
+    :root {
+      --bg: #070b11;
+      --panel: #0f1621;
+      --panel-raised: #121c29;
+      --line: rgba(157, 185, 214, .17);
+      --line-strong: rgba(157, 185, 214, .28);
+      --text: #edf4fb;
+      --muted: #94a7bd;
+      --dim: #66788d;
+      --teal: #70dfcc;
+      --sky: #8fbdf0;
+      --amber: #f1c56c;
+      --popover: #101925;
+      --font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+      --display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: var(--bg); overflow: hidden; }
+    body { font-family: var(--font); color: var(--text); -webkit-font-smoothing: antialiased; }
+
+    .stage {
+      position: relative;
+      width: 1120px;
+      height: 760px;
+      overflow: hidden;
+      isolation: isolate;
+      background:
+        radial-gradient(640px 420px at 9% 8%, rgba(98, 221, 204, .12), transparent 68%),
+        radial-gradient(680px 500px at 98% 92%, rgba(102, 143, 224, .14), transparent 70%),
+        linear-gradient(138deg, #070b12 0%, #0b111b 52%, #080d16 100%);
+    }
+    .stage::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(180, 209, 236, .045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(180, 209, 236, .045) 1px, transparent 1px);
+      background-size: 48px 48px;
+      mask-image: radial-gradient(ellipse at 38% 40%, black 0%, transparent 72%);
+      pointer-events: none;
+    }
+    .orb { position: absolute; border-radius: 999px; filter: blur(2px); pointer-events: none; }
+    .orb-a { width: 4px; height: 4px; left: 486px; top: 106px; background: var(--teal); box-shadow: 0 0 19px 5px rgba(112, 223, 204, .5); opacity: .8; }
+    .orb-b { width: 3px; height: 3px; left: 455px; top: 546px; background: var(--sky); box-shadow: 0 0 18px 5px rgba(143, 189, 240, .45); opacity: .8; }
+
+    /* Editorial column */
+    .pitch { position: absolute; left: 60px; top: 46px; bottom: 38px; width: 392px; display: flex; flex-direction: column; z-index: 2; }
+    .brand { display: flex; align-items: center; gap: 11px; height: 36px; }
+    .brand img { width: 32px; height: 32px; display: block; filter: drop-shadow(0 5px 14px rgba(112, 223, 204, .18)); }
+    .brand-name { font-size: 18px; font-weight: 660; letter-spacing: -.02em; }
+    .eyebrow { display: flex; align-items: center; gap: 9px; margin-top: 62px; color: #9ab6c9; font-size: 11px; font-weight: 650; letter-spacing: .17em; text-transform: uppercase; }
+    .eyebrow .pulse { width: 6px; height: 6px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 0 4px rgba(112, 223, 204, .12); }
+    h1 { margin: 16px 0 0; font-family: var(--display); font-weight: 640; font-size: 60px; line-height: 1.02; letter-spacing: -.055em; }
+    h1 .accent { display: inline-block; padding-right: 6px; background: linear-gradient(105deg, #e7f2fb 4%, #88e2d3 58%, #84b9e9 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .lede { margin: 22px 0 0; max-width: 360px; color: #a9b9ca; font-size: 16px; line-height: 1.58; letter-spacing: -.005em; }
+    .points { display: grid; gap: 16px; margin-top: 36px; }
+    .point { display: flex; align-items: flex-start; gap: 13px; }
+    .point-icon { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid rgba(139, 174, 203, .22); border-radius: 9px; background: rgba(19, 31, 46, .76); color: var(--teal); }
+    .point-icon svg { width: 16px; height: 16px; display: block; }
+    .point strong { display: block; color: #dce8f3; font-size: 14px; font-weight: 620; letter-spacing: -.005em; line-height: 1.3; }
+    .point span { display: block; margin-top: 3px; color: #8fa2b8; font-size: 12.5px; line-height: 1.45; }
+    .footer { margin-top: auto; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+    .open-badge { display: inline-flex; align-items: center; gap: 7px; color: #7f94aa; font-size: 10.5px; font-weight: 680; letter-spacing: .13em; text-transform: uppercase; }
+    .open-badge::before { content: ""; width: 16px; height: 1px; background: rgba(112, 223, 204, .65); }
+    .repo { color: #c4d6e7; font: 12.5px/1.5 Consolas, "Cascadia Mono", monospace; text-decoration: none; border-bottom: 1px solid rgba(157, 185, 214, .24); padding-bottom: 2px; }
+
+    /* Mock DSH window */
+    .mock { position: absolute; left: 500px; top: 32px; width: 580px; height: 696px; z-index: 3; }
+    .window { position: absolute; inset: 0; overflow: hidden; border: 1px solid rgba(159, 188, 219, .19); border-radius: 23px; background: linear-gradient(160deg, rgba(17, 26, 39, .96), rgba(10, 16, 25, .97)); box-shadow: 0 34px 80px rgba(0, 0, 0, .45), 0 1px 0 rgba(255, 255, 255, .035) inset; }
+    .window::before { content: ""; position: absolute; inset: 0; background-image: radial-gradient(rgba(173, 203, 232, .12) .8px, transparent .8px); background-size: 19px 19px; opacity: .35; mask-image: linear-gradient(to bottom, black, transparent 75%); }
+    .titlebar { position: relative; height: 52px; display: flex; align-items: center; justify-content: space-between; padding: 0 18px 0 20px; border-bottom: 1px solid rgba(157, 185, 214, .10); background: rgba(10, 16, 25, .48); }
+    .wb-left { display: flex; align-items: center; gap: 9px; color: #afc1d4; font-size: 12px; font-weight: 600; letter-spacing: -.005em; }
+    .wb-mark { display: grid; place-items: center; width: 23px; height: 23px; border: 1px solid rgba(112, 223, 204, .32); border-radius: 7px; color: var(--teal); font: 700 9px/1 Consolas, monospace; letter-spacing: .02em; background: rgba(112, 223, 204, .06); }
+    .wb-mode { padding: 4px 8px; border: 1px solid rgba(157, 185, 214, .14); border-radius: 6px; color: #73879e; font-size: 10px; letter-spacing: .01em; }
+    .workspace { position: absolute; inset: 52px 0 0; }
+    .ghost-line { position: absolute; left: 30px; top: 56px; display: grid; gap: 9px; opacity: .34; }
+    .ghost-line i { display: block; height: 7px; border-radius: 6px; background: linear-gradient(90deg, rgba(144, 169, 197, .35), rgba(144, 169, 197, .04)); }
+    .ghost-line i:nth-child(1) { width: 128px; }
+    .ghost-line i:nth-child(2) { width: 92px; }
+    .ghost-line i:nth-child(3) { width: 116px; }
+    .composer { position: absolute; left: 26px; right: 26px; bottom: 22px; height: 112px; border: 1px solid rgba(167, 195, 224, .22); border-radius: 19px; background: linear-gradient(180deg, rgba(21, 32, 47, .96), rgba(15, 24, 36, .98)); box-shadow: 0 16px 44px rgba(0, 0, 0, .26), 0 1px 0 rgba(255, 255, 255, .035) inset; }
+    .placeholder { padding: 16px 18px 0; color: #72869d; font-size: 13px; letter-spacing: -.002em; }
+    .composer-tools { position: absolute; left: 10px; right: 10px; bottom: 9px; display: flex; align-items: center; gap: 3px; height: 32px; }
+    .tool-chip { display: inline-flex; align-items: center; gap: 6px; height: 29px; padding: 0 9px; border-radius: 8px; color: #92a6bc; font-size: 12px; font-weight: 500; white-space: nowrap; }
+    .tool-chip svg { width: 13px; height: 13px; display: block; opacity: .8; }
+    .usage-trigger { display: inline-flex; align-items: center; gap: 6px; height: 29px; padding: 0 9px; border: 0; border-radius: 8px; background: transparent; color: #a6b9cc; font: inherit; font-size: 12px; font-weight: 560; cursor: pointer; transition: none; }
+    .usage-trigger svg { width: 14px; height: 14px; display: block; }
+    .usage-trigger.is-open, .usage-trigger.is-pressed { background: rgba(129, 167, 200, .15); color: #f0f6fc; }
+    .usage-trigger.is-open svg { color: var(--teal); }
+    .composer-tools .spacer { flex: 1; }
+    .model-chip { padding: 0 8px; color: #6f849a; font-size: 11px; }
+    .send { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; background: rgba(112, 223, 204, .13); color: #8fe7d7; }
+    .send svg { width: 14px; height: 14px; display: block; }
+
+    /* Synthetic usage popover — mirrors the plugin's actual popover layout */
+    .popover { position: absolute; z-index: 10; width: 392px; padding: 14px 16px 12px; border: 1px solid rgba(157, 185, 214, .25); border-radius: 14px; background: var(--popover); color: var(--text); font-size: 13px; line-height: 1.45; box-shadow: 0 28px 70px rgba(0, 0, 0, .56), 0 1px 0 rgba(255, 255, 255, .04) inset; opacity: 0; visibility: hidden; transform-origin: 24px 100%; }
+    .popover :is(h3, h4, p) { margin: 0; }
+    .pop-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+    .pop-title { font-size: 16px; line-height: 1.3; font-weight: 650; letter-spacing: -.01em; }
+    .pop-actions { display: flex; align-items: center; gap: 2px; }
+    .ghost { display: inline-flex; align-items: center; justify-content: center; min-height: 28px; padding: 4px 8px; border: 0; border-radius: 8px; background: transparent; color: #97a9bd; font: inherit; font-size: 12px; }
+    .ghost.close { font-size: 13px; }
+    .group-head { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 8px; }
+    .group-title { margin: 0; font-size: 15px; line-height: 1.4; font-weight: 650; letter-spacing: -.01em; }
+    .plan { color: #92a5b9; font-size: 11px; font-weight: 550; text-transform: capitalize; }
+    .quota-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 7px 0; }
+    .quota-left { display: grid; gap: 2px; min-width: 0; }
+    .quota-label { font-size: 14px; line-height: 1.35; color: #e7eff8; }
+    .quota-reset { font-size: 12px; line-height: 1.45; color: #8fa2b7; }
+    .quota-right { display: inline-flex; align-items: center; gap: 8px; flex: none; min-height: 21px; }
+    .quota-pct { font-size: 13px; color: #9eb0c4; font-variant-numeric: tabular-nums; }
+    .ring { flex: none; display: inline-block; position: relative; width: 20px; height: 20px; border-radius: 50%; background: conic-gradient(#70dfcc calc(var(--p) * 1%), rgba(145, 173, 204, .23) 0); }
+    .ring::after { content: ""; position: absolute; inset: 3px; border-radius: 50%; background: var(--popover); }
+    .pop-divider { margin: 13px 0 12px; border: 0; border-top: 1px solid rgba(144, 169, 197, .17); }
+    .reset { display: grid; gap: 6px; margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(144, 169, 197, .17); }
+    .reset-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .reset-title { font-size: 14px; font-weight: 600; }
+    .reset-count { font-size: 12px; color: #93a6ba; font-variant-numeric: tabular-nums; }
+    .reset-desc { font-size: 12px; color: #8fa2b7; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; justify-self: start; min-height: 32px; padding: 5px 11px; border: 1px solid rgba(157, 185, 214, .25); border-radius: 8px; background: transparent; color: #e9f2fb; font: inherit; font-weight: 520; }
+    .btn.primary { border-color: transparent; background: #70dfcc; color: #07110f; font-weight: 650; }
+    .btn.pressed { background: rgba(147, 177, 207, .18); }
+    .btn.primary.pressed { background: #8de9da; }
+    .reset > .btn { margin-top: 1px; }
+    .confirm { display: grid; gap: 10px; padding: 10px 12px; border: 1px solid rgba(157, 185, 214, .22); border-radius: 10px; background: rgba(126, 157, 188, .10); }
+    .confirm[hidden], .btn[hidden] { display: none; }
+    .confirm p { color: #dfe9f4; font-size: 12.5px; line-height: 1.47; }
+    .confirm-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pop-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; color: #8195ab; font-size: 11px; }
+    .watermark { position: absolute; bottom: 8px; right: 43px; z-index: 6; display: flex; align-items: center; gap: 8px; padding: 5px 9px; border: 1px solid rgba(241, 197, 108, .2); border-radius: 999px; background: rgba(25, 25, 23, .55); color: #bba788; font: 600 9px/1.2 Consolas, "Cascadia Mono", monospace; letter-spacing: .11em; }
+    .watermark::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--amber); }
+
+    /* Animated cursor and click feedback */
+    .cursor { position: absolute; left: 0; top: 0; z-index: 30; width: 28px; height: 32px; pointer-events: none; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .45)); will-change: transform; }
+    .cursor svg { display: block; width: 28px; height: 32px; }
+    .ripple { position: absolute; left: 0; top: 0; z-index: 29; width: 46px; height: 46px; margin: -23px 0 0 -23px; border: 1.5px solid rgba(112, 223, 204, .9); border-radius: 50%; background: rgba(112, 223, 204, .11); pointer-events: none; opacity: 0; }
+    .end-glow { position: absolute; left: 60px; bottom: 33px; width: 236px; height: 26px; background: rgba(112, 223, 204, .13); filter: blur(18px); opacity: 0; pointer-events: none; }
+  </style>
+</head>
+<body>
+  <main class="stage" id="stage">
+    <span class="orb orb-a"></span><span class="orb orb-b"></span>
+
+    <section class="pitch">
+      <div class="brand">
+        <img src="../icon.svg" alt="">
+        <span class="brand-name">dsh-usage</span>
+      </div>
+      <div class="eyebrow"><span class="pulse"></span>Plugin for DeepSeek Harness</div>
+      <h1>Your quotas,<br><span class="accent">in context.</span></h1>
+      <p class="lede">Codex and Antigravity limits, live inside DSH. No extra tab, no copied CLI output.</p>
+      <div class="points">
+        <div class="point">
+          <div class="point-icon"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M2 12V8M6 12V4M10 12V6M14 12V2"/></svg></div>
+          <div><strong>Limits at a glance</strong><span>5-hour and weekly windows, with reset times.</span></div>
+        </div>
+        <div class="point">
+          <div class="point-icon"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.8 13 3.8v3.8c0 3.2-2.1 5.4-5 6.6-2.9-1.2-5-3.4-5-6.6V3.8L8 1.8Z"/><path d="m5.6 8 1.6 1.6 3.2-3.4"/></svg></div>
+          <div><strong>Reset credits, made explicit</strong><span>Two-step confirmation. Never automatic.</span></div>
+        </div>
+        <div class="point">
+          <div class="point-icon"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><rect x="2.2" y="7" width="11.6" height="7" rx="1.8"/><path d="M5 7V5a3 3 0 0 1 6 0v2"/><circle cx="8" cy="10.5" r=".8" fill="currentColor" stroke="none"/></svg></div>
+          <div><strong>Local by design</strong><span>Uses your existing CLI sign-ins. Stores no credentials.</span></div>
+        </div>
+      </div>
+      <div class="footer">
+        <span class="open-badge">Open source · MIT</span>
+        <span class="repo">github.com/MrFaruk0/dsh-usage</span>
+      </div>
+    </section>
+
+    <section class="mock" aria-label="Illustrative DeepSeek Harness window">
+      <div class="window">
+        <header class="titlebar">
+          <div class="wb-left"><span class="wb-mark">DSH</span><span>DeepSeek Harness</span></div>
+          <span class="wb-mode">preview</span>
+        </header>
+        <div class="workspace">
+          <div class="ghost-line"><i></i><i></i><i></i></div>
+          <div class="composer">
+            <div class="placeholder">Message DeepSeek…</div>
+            <div class="composer-tools">
+              <span class="tool-chip"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><rect x="2.2" y="2.2" width="11.6" height="11.6" rx="2.2"/><path d="M5.3 6h5.4M5.3 9h3.4"/></svg>Workspace Write</span>
+              <button class="usage-trigger" id="usage-btn" type="button" aria-haspopup="dialog" aria-expanded="false">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2.5 13V8.5M8 13V3M13.5 13V6"/></svg>
+                <span>Usage</span>
+              </button>
+              <span class="spacer"></span>
+              <span class="model-chip">Codex</span>
+              <span class="send"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12V3M4.5 6.5 8 3l3.5 3.5"/></svg></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="popover" id="popover" role="dialog" aria-label="Usage">
+      <div class="pop-head">
+        <h3 class="pop-title">Usage</h3>
+        <div class="pop-actions"><button class="ghost" type="button">Refresh</button><button class="ghost close" type="button" aria-label="Close">✕</button></div>
+      </div>
+      <section>
+        <div class="group-head"><h4 class="group-title">Gemini Models</h4></div>
+        <div class="quota-row">
+          <div class="quota-left"><div class="quota-label">Weekly limit</div><div class="quota-reset">Resets in 2d 6h</div></div>
+          <div class="quota-right"><span class="quota-pct">72% left</span><span class="ring" style="--p:72"></span></div>
+        </div>
+        <div class="quota-row">
+          <div class="quota-left"><div class="quota-label">5h limit</div><div class="quota-reset">Resets in 3h 12m</div></div>
+          <div class="quota-right"><span class="quota-pct">48% left</span><span class="ring" style="--p:48"></span></div>
+        </div>
+      </section>
+      <hr class="pop-divider">
+      <section>
+        <div class="group-head"><h4 class="group-title">Codex</h4><span class="plan">plus</span></div>
+        <div class="quota-row">
+          <div class="quota-left"><div class="quota-label">5h limit</div><div class="quota-reset">Resets in 2h 8m</div></div>
+          <div class="quota-right"><span class="quota-pct">65% left</span><span class="ring" style="--p:65"></span></div>
+        </div>
+        <div class="quota-row">
+          <div class="quota-left"><div class="quota-label">Weekly limit</div><div class="quota-reset">Resets in 4d 9h</div></div>
+          <div class="quota-right"><span class="quota-pct">41% left</span><span class="ring" style="--p:41"></span></div>
+        </div>
+        <div class="reset">
+          <div class="reset-head"><span class="reset-title">Reset credit</span><span class="reset-count">1 available</span></div>
+          <div class="reset-desc">Full reset (weekly + 5h)</div>
+          <div class="reset-desc">Expires: Dec 29, 2026, 6:00 PM</div>
+          <button class="btn" id="use-reset" type="button">Use reset credit</button>
+          <div class="confirm" id="confirm" hidden>
+            <p>Are you sure? Using one available Codex reset credit resets eligible rate-limit windows and cannot be undone.</p>
+            <div class="confirm-actions">
+              <button class="btn" id="cancel-reset" type="button">Cancel</button>
+              <button class="btn primary" id="confirm-reset" type="button">Yes, use credit</button>
+            </div>
+          </div>
+        </div>
+      </section>
+      <div class="pop-foot"><span>Read at: Dec 22, 2026, 5:08 PM</span></div>
+    </aside>
+
+    <div class="watermark">SYNTHETIC DEMO DATA</div>
+    <div class="end-glow" id="end-glow"></div>
+    <div class="ripple" id="ripple"></div>
+    <div class="cursor" id="cursor" aria-hidden="true">
+      <svg viewBox="0 0 28 32"><path d="M3.3 2.3 3.3 24.2 9.2 18.8 13 27.7 17.1 25.9 13.3 17.1 21.2 17.1Z" fill="#f5f9fd" stroke="#09111a" stroke-width="1.9" stroke-linejoin="round"/></svg>
+    </div>
+  </main>
+
+  <script>
+    const stage = document.getElementById('stage')
+    const popover = document.getElementById('popover')
+    const usageBtn = document.getElementById('usage-btn')
+    const useReset = document.getElementById('use-reset')
+    const confirmBox = document.getElementById('confirm')
+    const cancelReset = document.getElementById('cancel-reset')
+    const confirmReset = document.getElementById('confirm-reset')
+    const cursor = document.getElementById('cursor')
+    const ripple = document.getElementById('ripple')
+    const endGlow = document.getElementById('end-glow')
+
+    const DURATION = 6800
+    const T = {
+      enterStart: 80,
+      usageMoveStart: 190,
+      usageMoveEnd: 760,
+      usageClick: 810,
+      openAt: 870,
+      usageRestStart: 1080,
+      usageRestEnd: 1340,
+      resetMoveStart: 1980,
+      resetMoveEnd: 2610,
+      resetClick: 2670,
+      confirmAt: 2730,
+      cancelMoveStart: 3670,
+      cancelMoveEnd: 4280,
+      cancelClick: 4340,
+      cancelRestStart: 4620,
+      cancelRestEnd: 4880,
+      endGlowStart: 5480,
+      endGlowEnd: 6200,
+      closeStart: 6280,
+      closeEnd: 6560,
+      cursorFadeStart: 6380,
+      cursorFadeEnd: 6720,
+    }
+
+    const clamp = (value, low = 0, high = 1) => Math.max(low, Math.min(high, value))
+    const easeInOut = value => value < .5 ? 4 * value * value * value : 1 - Math.pow(-2 * value + 2, 3) / 2
+    const easeOut = value => 1 - Math.pow(1 - value, 3)
+    const lerp = (a, b, p) => ({ x: a.x + (b.x - a.x) * p, y: a.y + (b.y - a.y) * p })
+    const center = element => {
+      const r = element.getBoundingClientRect()
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 }
+    }
+    const setVisible = (element, visible) => { element.hidden = !visible }
+
+    function setConfirm(visible) {
+      setVisible(confirmBox, visible)
+      setVisible(useReset, !visible)
+    }
+
+    let targets = {}
+    function layout() {
+      const s = stage.getBoundingClientRect()
+      const b = usageBtn.getBoundingClientRect()
+      popover.style.left = `${b.left - s.left}px`
+      popover.style.bottom = `${s.bottom - b.top + 8}px`
+    }
+
+    function measure() {
+      layout()
+      setConfirm(false)
+      popover.style.visibility = 'visible'
+      popover.style.opacity = '0'
+      targets = {
+        usage: center(usageBtn),
+        reset: center(useReset),
+      }
+      setConfirm(true)
+      targets.cancel = center(cancelReset)
+      targets.confirm = center(confirmReset)
+      setConfirm(false)
+      popover.style.visibility = 'hidden'
+    }
+
+    function cursorAt(ms) {
+      const idle = { x: 1052, y: 698 }
+      const rest = { x: 1070, y: 698 }
+      if (ms < T.usageMoveStart) return { ...idle, opacity: easeOut(clamp((ms - T.enterStart) / 260)) }
+      if (ms < T.usageMoveEnd) return { ...lerp(idle, targets.usage, easeInOut((ms - T.usageMoveStart) / (T.usageMoveEnd - T.usageMoveStart))), opacity: 1 }
+      if (ms < T.usageRestStart) return { ...targets.usage, opacity: 1 }
+      if (ms < T.usageRestEnd) return { ...lerp(targets.usage, rest, easeInOut((ms - T.usageRestStart) / (T.usageRestEnd - T.usageRestStart))), opacity: 1 }
+      if (ms < T.resetMoveStart) return { ...rest, opacity: 1 }
+      if (ms < T.resetMoveEnd) return { ...lerp(rest, targets.reset, easeInOut((ms - T.resetMoveStart) / (T.resetMoveEnd - T.resetMoveStart))), opacity: 1 }
+      if (ms < T.cancelMoveStart) return { ...targets.reset, opacity: 1 }
+      if (ms < T.cancelMoveEnd) return { ...lerp(targets.reset, targets.cancel, easeInOut((ms - T.cancelMoveStart) / (T.cancelMoveEnd - T.cancelMoveStart))), opacity: 1 }
+      if (ms < T.cancelRestStart) return { ...targets.cancel, opacity: 1 }
+      if (ms < T.cancelRestEnd) return { ...lerp(targets.cancel, rest, easeInOut((ms - T.cancelRestStart) / (T.cancelRestEnd - T.cancelRestStart))), opacity: 1 }
+      return { ...rest, opacity: 1 }
+    }
+
+    function clickAt(ms, time, target) {
+      if (ms < time || ms >= time + 420) return
+      const p = (ms - time) / 420
+      const x = targets[target].x
+      const y = targets[target].y
+      ripple.style.left = `${x}px`
+      ripple.style.top = `${y}px`
+      ripple.style.opacity = String((1 - p) * .75)
+      ripple.style.transform = `scale(${0.36 + easeOut(p) * 1.05})`
+    }
+
+    function setDemoTime(ms) {
+      const time = ((ms % DURATION) + DURATION) % DURATION
+      const confirming = time >= T.confirmAt && time < T.cancelClick
+      setConfirm(confirming)
+
+      const sinceOpen = time - T.openAt
+      const openP = sinceOpen < 0
+        ? 0
+        : time < T.closeStart
+          ? easeOut(clamp(sinceOpen / 250))
+          : 1 - easeInOut(clamp((time - T.closeStart) / (T.closeEnd - T.closeStart)))
+      popover.style.visibility = openP > 0 ? 'visible' : 'hidden'
+      popover.style.opacity = String(openP)
+      popover.style.transform = `translateY(${(1 - openP) * 10}px) scale(${0.975 + openP * 0.025})`
+      usageBtn.classList.toggle('is-open', openP > .3)
+      usageBtn.setAttribute('aria-expanded', openP > .3 ? 'true' : 'false')
+
+      const pressUsage = time >= T.usageClick && time < T.usageClick + 170
+      const pressReset = time >= T.resetClick && time < T.resetClick + 170
+      const pressCancel = time >= T.cancelClick && time < T.cancelClick + 170
+      usageBtn.classList.toggle('is-pressed', pressUsage)
+      useReset.classList.toggle('pressed', pressReset)
+      cancelReset.classList.toggle('pressed', pressCancel)
+
+      clickAt(time, T.usageClick, 'usage')
+      if (time < T.usageClick + 420) {
+        const active = time >= T.usageClick
+        if (!active) ripple.style.opacity = '0'
+      } else if (time >= T.resetClick && time < T.resetClick + 420) {
+        clickAt(time, T.resetClick, 'reset')
+      } else if (time >= T.cancelClick && time < T.cancelClick + 420) {
+        clickAt(time, T.cancelClick, 'cancel')
+      } else {
+        ripple.style.opacity = '0'
+      }
+
+      const position = cursorAt(time)
+      const pressed = pressUsage || pressReset || pressCancel
+      const cursorFadeOut = 1 - easeInOut(clamp((time - T.cursorFadeStart) / (T.cursorFadeEnd - T.cursorFadeStart)))
+      cursor.style.opacity = String((position.opacity ?? 1) * cursorFadeOut)
+      cursor.style.transform = `translate(${position.x - 4}px, ${position.y - 3}px) scale(${pressed ? 0.88 : 1})`
+      cursor.style.transformOrigin = '4px 3px'
+
+      const glowOut = 1 - easeInOut(clamp((time - T.closeStart + 80) / 260))
+      endGlow.style.opacity = String(easeOut(clamp((time - T.endGlowStart) / (T.endGlowEnd - T.endGlowStart))) * glowOut * .74)
+    }
+
+    const params = new URLSearchParams(location.search)
+    measure()
+    setDemoTime(0)
+    window.setDemoTime = setDemoTime
+    window.__demoReady = true
+    if (!params.has('capture')) {
+      const started = performance.now()
+      const tick = now => {
+        setDemoTime((now - started) % DURATION)
+        requestAnimationFrame(tick)
+      }
+      requestAnimationFrame(tick)
+    }
+  </script>
+</body>
+</html>
