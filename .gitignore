@@ -1,0 +1,35 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Local configuration and credentials
+.env
+.env.*
+*.pem
+*.key
+*.p12
+.credentials*
+
+# DSH user data
+sessions/
+attachments/
+cache/
+storages/
+backups/
+
+# Logs, coverage and build output
+*.log
+*.out
+*.err
+coverage/
+*.tgz
+
+# Editors and operating systems
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local demo tooling and temporary frames
+.demo-tools/
+docs/demo-frames/

@@ -1,0 +1,70 @@
+{
+  "name": "@mrfaruk0/dsh-usage",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Codex and Antigravity subscription usage, limits and reset credits inside DeepSeek Harness.",
+  "license": "MIT",
+  "author": "MrFaruk0 (https://github.com/MrFaruk0)",
+  "homepage": "https://github.com/MrFaruk0/dsh-usage#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MrFaruk0/dsh-usage.git"
+  },
+  "bugs": {
+    "url": "https://github.com/MrFaruk0/dsh-usage/issues"
+  },
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "codex",
+    "antigravity",
+    "usage",
+    "quota"
+  ],
+  "type": "module",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./typert": "./remote.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "remote.js",
+    "usage-core.js",
+    "options.js",
+    "cordis.patch.yml",
+    "locale",
+    "icon.svg",
+    "docs",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "check": "node --check index.js && node --check client.js && node --check remote.js && node --check usage-core.js && node --check options.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@deepseek-ai/dsh-typert-protocol": "0.3.0-rc.1",
+    "zod": "4.6.6"
+  },
+  "engines": {
+    "dsh": ">=0.3.0-rc.1 <0.4.0"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-api-remotes",
+        "@deepseek-ai/dsh-client-ui-settings"
+      ]
+    }
+  }
+}
