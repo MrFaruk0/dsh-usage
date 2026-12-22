@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Subscription usage limits",
+    "description": "Shows Codex and Antigravity quota windows and reset credits from the local CLIs. Adds the Usage popover under the composer, a Settings page, and the /kotalar command."
+  }
+}
