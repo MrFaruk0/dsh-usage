@@ -1,0 +1,12 @@
+# dsh-usage: Codex quota and reset credits plus Antigravity quota.
+# The Host plugin reads the local CLIs; the Client adds a composer popover,
+# Settings -> Usage & limits, and the /kotalar command for a text summary.
+#
+# CLI paths default to `codex` and `agy` on PATH. To override them, set
+# codexBinary / agyBinary here or use DSH_USAGE_CODEX_BINARY and
+# DSH_USAGE_AGY_BINARY in the environment that starts DSH.
+- insert:
+    - id: usage-hub
+      name: '@mrfaruk0/dsh-usage'
+      config:
+        timeoutMs: 20000
