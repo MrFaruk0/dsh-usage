@@ -40,7 +40,9 @@
     "cordis.patch.yml",
     "locale",
     "icon.svg",
-    "docs",
+    "docs/demo.html",
+    "docs/demo.gif",
+    "docs/demo.png",
     "CHANGELOG.md"
   ],
   "scripts": {
