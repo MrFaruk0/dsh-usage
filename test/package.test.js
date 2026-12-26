@@ -11,7 +11,7 @@ const pkg = JSON.parse(read('package.json'))
 
 test('package manifest identifies a private, licensed DSH bundle', () => {
   assert.equal(pkg.name, '@mrfaruk0/dsh-usage')
-  assert.equal(pkg.version, '0.1.0')
+  assert.equal(pkg.version, '0.2.0')
   assert.equal(pkg.private, true)
   assert.equal(pkg.license, 'MIT')
   assert.equal(pkg.type, 'module')

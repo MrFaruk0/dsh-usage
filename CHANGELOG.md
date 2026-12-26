@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project uses [Semantic Versioning](https://semver.org/).
 
+## [0.2.0] - 2026-12-26
+
+### Changed
+
+- Codex and Antigravity now display independently in the Usage popover and Settings, each with its own read time.
+- Reopening shows cached limits for up to five minutes. Data older than 15 seconds refreshes in the background.
+- Refresh keeps existing values visible and shares in-flight requests. Failed refreshes mark cached data as stale and disable reset if Codex data could not be verified.
+- Each provider gets one timeout budget (20 seconds by default), including an optional retry.
+
+### Fixed
+
+- Pass the translator to Antigravity quota rows so the popover can render their reset times.
+
 ## [0.1.0] - 2026-12-22
 
 First public release.

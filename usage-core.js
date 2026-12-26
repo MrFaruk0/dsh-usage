@@ -8,7 +8,7 @@ import { spawn } from 'node:child_process'
 import { normalizeLocale } from './options.js'
 
 // Keep in sync with package.json; test/package.test.js checks this.
-export const VERSION = '0.1.0'
+export const VERSION = '0.2.0'
 
 const DATE_TIME = {
   en: new Intl.DateTimeFormat('en-US', {
