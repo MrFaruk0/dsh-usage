@@ -63,6 +63,12 @@ const remote = createTypertRemoteInfo({
   package: packageName,
   methods: {
     'usagehub/read': method([refresh], snapshotCodec),
+    'usagehub/readProvider': method([
+      parameter('provider', codec('provider', z.enum(['codex', 'antigravity']))),
+      parameter('mode', codec('mode', z.enum(['peek', 'normal', 'force']))),
+    ], codec('providerResult', z.object({
+      fetchedAt: z.number(), entry: z.union([snapshotSchema.shape.codex, snapshotSchema.shape.antigravity]),
+    }).nullable())),
     'usagehub/consumeReset': method([idempotencyKey], resetCodec),
   },
 }, z)
@@ -91,6 +97,9 @@ export function registerUsageRemote(ctx, operations) {
   return ctx.plugin(class UsageRemote extends TypertRemoteService {
     constructor(ctx) { super(ctx, service) }
     read(refresh) { return ownerCall(this.ctx, () => operations.read(refresh), 'usagehub/read-failed') }
+    readProvider(provider, mode) {
+      return ownerCall(this.ctx, () => operations.readProvider(provider, mode), 'usagehub/read-failed')
+    }
     consumeReset(idempotencyKey) {
       return ownerCall(this.ctx, () => operations.consumeReset(idempotencyKey), 'usagehub/reset-failed')
     }

@@ -367,21 +367,56 @@ async function readAntigravity({ binary, timeoutMs, locale = 'en' }) {
   }
 }
 
-export async function readUsage({ codexBinary, agyBinary, timeoutMs = 20000, locale = 'en' }) {
-  const lang = normalizeLocale(locale)
-  const fetchedAt = Date.now()
-  let [codex, antigravity] = await Promise.all([
-    readCodex({ binary: codexBinary, timeoutMs, locale: lang }),
-    readAntigravity({ binary: agyBinary, timeoutMs, locale: lang }),
-  ])
-  // The first network call from a freshly started Codex app-server can fail
-  // transiently even though the account is signed in and the retry succeeds.
-  if (!codex.ok || !antigravity.ok) {
-    await new Promise(resolve => setTimeout(resolve, 400))
-    if (!codex.ok) codex = await readCodex({ binary: codexBinary, timeoutMs, locale: lang })
-    if (!antigravity.ok) antigravity = await readAntigravity({ binary: agyBinary, timeoutMs, locale: lang })
+export async function readWithRetry(attempt, timeoutMs) {
+  const deadline = Date.now() + timeoutMs
+  const first = await attempt(timeoutMs)
+  // Allow one transient startup failure, never a second full timeout.
+  if (first.ok || deadline - Date.now() < 1200) return first
+  await new Promise(resolve => setTimeout(resolve, 200))
+  const remaining = deadline - Date.now()
+  return remaining >= 1000 ? attempt(remaining) : first
+}
+
+export function createUsageReader({ codexBinary, agyBinary, timeoutMs, locale }, readers = {
+  codex: ms => readCodex({ binary: codexBinary, timeoutMs: ms, locale }),
+  antigravity: ms => readAntigravity({ binary: agyBinary, timeoutMs: ms, locale }),
+}) {
+  const cache = new Map()
+  const pending = new Map()
+  const failed = new Set()
+
+  async function readProvider(provider, mode) {
+    const cached = cache.get(provider)
+    const age = cached ? Date.now() - cached.fetchedAt : Infinity
+    if (mode === 'peek') return age < 300000 ? cached : null
+    if (pending.has(provider)) return pending.get(provider)
+    if (mode === 'normal' && age < 15000 && !failed.has(provider)) return cached
+    const task = readWithRetry(readers[provider], timeoutMs).then(entry => {
+      const result = { fetchedAt: Date.now(), entry }
+      // A reset or disposal may have detached this read while it was running.
+      if (pending.get(provider) !== task) throw new Error('Usage read invalidated')
+      if (entry.ok) {
+        cache.set(provider, result)
+        failed.delete(provider)
+      } else failed.add(provider)
+      return result
+    }).finally(() => {
+      if (pending.get(provider) === task) pending.delete(provider)
+    })
+    pending.set(provider, task)
+    return task
   }
-  return { fetchedAt, codex, antigravity }
+
+  async function read(refresh) {
+    const mode = refresh ? 'force' : 'normal'
+    const [codex, antigravity] = await Promise.all([
+      readProvider('codex', mode), readProvider('antigravity', mode),
+    ])
+    return { fetchedAt: Math.min(codex.fetchedAt, antigravity.fetchedAt), codex: codex.entry, antigravity: antigravity.entry }
+  }
+
+  function clear() { cache.clear(); pending.clear(); failed.clear() }
+  return { read, readProvider, clear }
 }
 
 export function renderUsageText(snapshot, locale = 'en') {

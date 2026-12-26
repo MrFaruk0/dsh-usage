@@ -67,16 +67,16 @@ The same values can be supplied as `codexBinary` and `agyBinary` in the plugin's
 | --- | --- | --- | --- |
 | `codexBinary` | `DSH_USAGE_CODEX_BINARY` | `codex` | Codex CLI executable. |
 | `agyBinary` | `DSH_USAGE_AGY_BINARY` | `agy` | Antigravity CLI executable. |
-| `timeoutMs` | — | `20000` | Per-CLI timeout. Values below `3000` or non-numeric values fall back to the default. |
+| `timeoutMs` | — | `20000` | Per-provider budget including one optional retry. Values below `3000` or non-numeric values fall back to the default. |
 | `locale` | `DSH_USAGE_LOCALE` | `en` | `en` or `tr`. Controls host-generated text such as `/kotalar` and reset result messages. Interactive labels follow DSH's locale. |
 
 ## How it works
 
-- The Host plugin resolves options, keeps a short-lived in-memory cache (15 seconds) and registers two owner-only operations: `usagehub.read` and `usagehub.consumeReset`.
+- The popover and Settings show each provider as it responds. Successful results are fresh for 15 seconds; on reopening, results under five minutes old appear with their read time while stale data refreshes. Refresh bypasses freshness but joins any active read. A failed refresh marks retained values as last known and disables reset for unverified Codex data.
 - A read spawns a short-lived `codex app-server --stdio` process and performs the `account/rateLimits/read` JSON-RPC call. Antigravity is read with `agy usage --json`.
 - A reset sends `account/rateLimitResetCredit/consume` with an idempotency key after the two-step UI confirmation.
 - The Client bundle registers the composer popover, the Settings page and localized labels. It does not scrape the DOM or make network requests of its own.
-- `usagehub.read` and `usagehub.consumeReset` accept owner-authorized calls only: the Host rejects callers whose invocation principal is not the DSH owner. There is no background polling or reset command exposed to agents.
+- `usagehub.read`, `usagehub.readProvider` and `usagehub.consumeReset` accept owner-authorized calls only: the Host rejects callers whose invocation principal is not the DSH owner. There is no background polling or reset command exposed to agents.
 
 The demo page in [docs/demo.html](docs/demo.html) is a standalone, synthetic illustration used to render the README GIF. It is not part of the runtime plugin and has no access to real data.
 

@@ -51,6 +51,17 @@ window.__ModuleLoader__.load({
           result: codec('usageSnapshot', snapshotSchema),
         },
         {
+          id: `${packageName}#usagehub/readProvider`, service: 'usagehub', namespace: 'usagehub', method: 'readProvider',
+          invocation: { kind: 'direct' },
+          parameters: [
+            parameter('provider', codec('provider', z.enum(['codex', 'antigravity']))),
+            parameter('mode', codec('mode', z.enum(['peek', 'normal', 'force']))),
+          ],
+          result: codec('providerResult', z.object({
+            fetchedAt: z.number(), entry: z.union([snapshotSchema.shape.codex, snapshotSchema.shape.antigravity]),
+          }).nullable()),
+        },
+        {
           id: `${packageName}#usagehub/consumeReset`, service: 'usagehub', namespace: 'usagehub', method: 'consumeReset',
           invocation: { kind: 'direct' },
           parameters: [parameter('idempotencyKey', codec('idempotencyKey', z.string().min(1).max(200)))],
@@ -66,6 +77,7 @@ window.__ModuleLoader__.load({
         refresh: 'Refresh', refreshing: 'Refreshing…', reading: 'Reading current limits…',
         codex: 'Codex', antigravity: 'Antigravity',
         ready: 'Current', unavailable: 'Unavailable', updated: 'Read at',
+        stale: 'Refresh failed · Last known limits',
         readFailed: 'Could not read usage right now. Try refreshing.',
         resetTitle: 'Reset credit', expires: 'Expires',
         useReset: 'Use reset credit',
@@ -82,6 +94,7 @@ window.__ModuleLoader__.load({
         refresh: 'Yenile', refreshing: 'Yenileniyor…', reading: 'Güncel limitler okunuyor…',
         codex: 'Codex', antigravity: 'Antigravity',
         ready: 'Güncel', unavailable: 'Okunamadı', updated: 'Okuma saati',
+        stale: 'Yenilenemedi · Son bilinen limitler',
         readFailed: 'Kullanım bilgisi şu an okunamadı. Yenilemeyi dene.',
         resetTitle: 'Reset hakkı', expires: 'Son kullanım',
         useReset: 'Reset hakkını kullan',
@@ -187,7 +200,7 @@ window.__ModuleLoader__.load({
     function bindOperations(ctx) {
       const api = ctx.remote.usagehub
       return {
-        read: async refresh => unwrap(await api.read(refresh)),
+        readProvider: async (provider, mode) => unwrap(await api.readProvider(provider, mode)),
         consumeReset: async idempotencyKey => unwrap(await api.consumeReset(idempotencyKey)),
       }
     }
@@ -228,7 +241,7 @@ window.__ModuleLoader__.load({
           h(Ring, { value: pct })))
     }
 
-    function AntigravityQuota({ snapshot }) {
+    function AntigravityQuota({ snapshot, t }) {
       if (!snapshot.ok) return h('p', { className: 'usagehub-pop-error' }, snapshot.text)
       return h(Fragment, null, snapshot.groups.map((group, index) =>
         h('section', { className: 'usagehub-group', key: `${group.name}-${index}` },
@@ -237,7 +250,7 @@ window.__ModuleLoader__.load({
             h(WindowRow, { window, t, key: `${group.name}-${windowIndex}` })))))
     }
 
-    function ResetCredit({ snapshot, t, confirming, setConfirming, onConsume, busy, notice }) {
+    function ResetCredit({ snapshot, t, confirming, setConfirming, onConsume, busy }) {
       const confirmRef = useRef(null)
       useEffect(() => {
         if (confirming && confirmRef.current) confirmRef.current.scrollIntoView({ block: 'nearest' })
@@ -264,11 +277,10 @@ window.__ModuleLoader__.load({
           h('div', { className: 'usagehub-actions' },
             h('button', { type: 'button', className: 'usagehub-button', disabled: busy, onClick: () => setConfirming(false) }, t('resetCancel')),
             h('button', { type: 'button', className: 'usagehub-button', 'data-primary': true, disabled: busy, onClick: () => void onConsume() },
-              busy ? t('usingReset') : t('resetConfirmButton')))) : null,
-        notice ? h('p', { className: 'usagehub-status', role: 'status' }, notice) : null)
+              busy ? t('usingReset') : t('resetConfirmButton')))) : null)
     }
 
-    function CodexQuota({ snapshot, t, confirming, setConfirming, onConsume, busy, notice }) {
+    function CodexQuota({ snapshot, t, confirming, setConfirming, onConsume, busy }) {
       return h('section', { className: 'usagehub-group' },
         h('div', { className: 'usagehub-group-head' },
           h('h4', { className: 'usagehub-group-title' }, t('codex')),
@@ -276,52 +288,71 @@ window.__ModuleLoader__.load({
         snapshot.ok
           ? snapshot.windows.map((window, index) => h(WindowRow, { window, t, key: window.id ?? index }))
           : h('p', { className: 'usagehub-pop-error' }, snapshot.text),
-        h(ResetCredit, { snapshot, t, confirming, setConfirming, onConsume, busy, notice }))
+        h(ResetCredit, { snapshot, t, confirming, setConfirming, onConsume, busy }))
     }
 
-    function UsagePanel({ ops, t, onClose }) {
-      const [snapshot, setSnapshot] = useState(null)
-      const [loading, setLoading] = useState(true)
-      const [refreshing, setRefreshing] = useState(false)
+    function useUsage(ops, t) {
+      const [states, setStates] = useState({ codex: { pending: true }, antigravity: { pending: true } })
+      const generation = useRef(0)
       const [error, setError] = useState('')
       const [confirming, setConfirming] = useState(false)
       const [busy, setBusy] = useState(false)
       const [notice, setNotice] = useState('')
 
-      async function load(force) {
-        if (force) setRefreshing(true); else setLoading(true)
-        try {
-          const next = await ops.read(force)
-          setSnapshot(next); setError('')
-        } catch { setError(t('readFailed')) }
-        finally { setRefreshing(false); setLoading(false) }
+      function load(force, afterReset = false) {
+        const id = ++generation.current
+        if (!afterReset) { setError(''); setNotice('') }
+        setConfirming(false)
+        for (const provider of ['codex', 'antigravity']) {
+          function update(patch) {
+            if (generation.current !== id) return
+            setStates(prev => ({ ...prev, [provider]: { ...prev[provider], ...patch } }))
+          }
+          update({ pending: true, failure: '', ...(afterReset && provider === 'codex' ? { data: null } : {}) })
+          async function run() {
+            if (!force) {
+              const cached = await ops.readProvider(provider, 'peek')
+              if (generation.current !== id) return
+              update({ data: cached })
+            }
+            const result = await ops.readProvider(provider, force ? 'force' : 'normal')
+            update(result.entry.ok ? { data: result, pending: false } : { failure: result.entry.text, pending: false })
+          }
+          void run().catch(() => update({ failure: t('readFailed'), pending: false }))
+        }
       }
 
       useEffect(() => {
-        let live = true
-        void ops.read(false).then(next => {
-          if (live) { setSnapshot(next); setError('') }
-        }).catch(() => { if (live) setError(t('readFailed')) })
-          .finally(() => { if (live) setLoading(false) })
-        return () => { live = false }
+        load(false)
+        return () => { generation.current++ }
       }, [ops])
 
+      const refreshing = states.codex.pending || states.antigravity.pending
+      const canReset = states.codex.data?.entry.canReset && !states.codex.pending && !states.codex.failure
       async function consumeReset() {
-        if (busy) return
+        if (busy || !confirming || !canReset) return
         setBusy(true); setError(''); setNotice('')
         try {
           const key = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
             ? crypto.randomUUID() : `dsh-usage-${Date.now()}-${Math.random().toString(16).slice(2)}`
           const result = await ops.consumeReset(key)
           setNotice(result.message || result.outcome)
-          setConfirming(false)
-          try { setSnapshot(await ops.read(true)); setError('') }
-          catch { setError(t('readFailed')) }
         } catch { setError(t('resetFailed')) }
-        finally { setBusy(false) }
+        finally { setBusy(false); load(true, true) }
       }
+      return { states, refreshing, load, error, busy, notice, confirming, setConfirming, consumeReset, canReset }
+    }
 
-      const stamp = snapshot ? new Date(snapshot.fetchedAt).toLocaleString(t('dateLocale'), { dateStyle: 'medium', timeStyle: 'short' }) : ''
+    function ProviderStatus({ state, label, t }) {
+      const { data, pending, failure } = state
+      const stamp = data && new Date(data.fetchedAt).toLocaleString(t('dateLocale'), { dateStyle: 'short', timeStyle: 'medium' })
+      const status = pending ? t(data ? 'refreshing' : 'reading') : failure ? (data ? t('stale') : failure) : ''
+      return h('div', { className: failure ? 'usagehub-note usagehub-error' : 'usagehub-note', role: 'status', title: failure || undefined },
+        [label, status, stamp && `${t('updated')}: ${stamp}`].filter(Boolean).join(' · '))
+    }
+
+    function UsagePanel({ ops, t, onClose }) {
+      const { states, refreshing, load, error, busy, notice, confirming, setConfirming, consumeReset, canReset } = useUsage(ops, t)
       return h('div', { className: 'usagehub-pop-content' },
         h('div', { className: 'usagehub-pop-head' },
           h('h3', { className: 'usagehub-pop-title' }, t('popTitle')),
@@ -330,16 +361,14 @@ window.__ModuleLoader__.load({
               refreshing ? t('refreshing') : t('refresh')),
             h('button', { type: 'button', className: 'usagehub-icon-button', autoFocus: true, onClick: onClose, 'aria-label': t('close'), title: t('close') }, '✕'))),
         error ? h('p', { className: 'usagehub-note usagehub-error', role: 'alert' }, error) : null,
-        loading && !snapshot ? h('p', { className: 'usagehub-note', role: 'status' }, t('reading')) : null,
-        snapshot ? h(Fragment, null,
-          h(AntigravityQuota, { snapshot: snapshot.antigravity }),
-          h('hr', { className: 'usagehub-pop-divider' }),
-          h(CodexQuota, {
-            snapshot: snapshot.codex, t, confirming, setConfirming, onConsume: consumeReset, busy, notice,
-          }),
-          h('div', { className: 'usagehub-pop-foot' },
-            h('span', null, `${t('updated')}: ${stamp}`))
-        ) : null)
+        h(ProviderStatus, { state: states.antigravity, label: t('antigravity'), t }),
+        states.antigravity.data && h(AntigravityQuota, { snapshot: states.antigravity.data.entry, t }),
+        h('hr', { className: 'usagehub-pop-divider' }),
+        h(ProviderStatus, { state: states.codex, label: states.codex.data ? '' : t('codex'), t }),
+        states.codex.data && h(CodexQuota, {
+          snapshot: states.codex.data.entry, t, confirming, setConfirming, onConsume: consumeReset, busy: busy || !canReset,
+        }),
+        notice && h('p', { className: 'usagehub-status', role: 'status' }, notice))
     }
 
     function UsageControl({ ops, t, useDocumentPortal }) {
@@ -384,56 +413,16 @@ window.__ModuleLoader__.load({
             }, h(UsagePanel, { ops, t, onClose: () => setOpen(false) })))) : null)
     }
 
-    function Card({ label, entry, t }) {
+    function Card({ label, state, t }) {
       return h('article', { className: 'usagehub-card' },
         h('div', { className: 'usagehub-card-head' },
           h('h4', { className: 'usagehub-item-heading' }, label),
-          h('span', { className: entry.ok ? 'usagehub-badge' : 'usagehub-badge usagehub-badge-error' },
-            entry.ok ? t('ready') : t('unavailable'))),
-        h('pre', { className: 'usagehub-text' }, entry.text))
+          h(ProviderStatus, { state, t })),
+        state.data && h('pre', { className: 'usagehub-text' }, state.data.entry.text))
     }
 
     function SettingsPage({ ops, t }) {
-      const [snapshot, setSnapshot] = useState(null)
-      const [loading, setLoading] = useState(true)
-      const [refreshing, setRefreshing] = useState(false)
-      const [error, setError] = useState('')
-      const [confirming, setConfirming] = useState(false)
-      const [busy, setBusy] = useState(false)
-      const [notice, setNotice] = useState('')
-
-      async function refresh(force) {
-        if (force) setRefreshing(true); else setLoading(true)
-        try {
-          const next = await ops.read(force)
-          setSnapshot(next); setError('')
-        } catch { setError(t('readFailed')) }
-        finally { setRefreshing(false); setLoading(false) }
-      }
-
-      useEffect(() => {
-        let live = true
-        void ops.read(false).then(next => {
-          if (live) { setSnapshot(next); setError('') }
-        }).catch(() => { if (live) setError(t('readFailed')) })
-          .finally(() => { if (live) setLoading(false) })
-        return () => { live = false }
-      }, [ops])
-
-      async function consumeReset() {
-        if (busy) return
-        setBusy(true); setError(''); setNotice('')
-        try {
-          const key = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-            ? crypto.randomUUID() : `dsh-usage-${Date.now()}-${Math.random().toString(16).slice(2)}`
-          const result = await ops.consumeReset(key)
-          setNotice(result.message || result.outcome)
-          setConfirming(false)
-          try { setSnapshot(await ops.read(true)); setError('') }
-          catch { setError(t('readFailed')) }
-        } catch { setError(t('resetFailed')) }
-        finally { setBusy(false) }
-      }
+      const { states, refreshing, load, error, busy, notice, confirming, setConfirming, consumeReset, canReset } = useUsage(ops, t)
 
       return h('section', { className: 'usagehub-settings', 'aria-label': t('title') },
         h('style', null, styles),
@@ -443,21 +432,17 @@ window.__ModuleLoader__.load({
             h('p', { className: 'usagehub-note' }, t('intro'))),
           h('button', {
             type: 'button', className: 'usagehub-button', disabled: refreshing || busy,
-            onClick: () => void refresh(true),
+            onClick: () => load(true),
           }, refreshing ? t('refreshing') : t('refresh'))),
-        loading && !snapshot ? h('p', { className: 'usagehub-note', role: 'status' }, t('reading')) : null,
         error ? h('p', { className: 'usagehub-note usagehub-error', role: 'alert' }, error) : null,
-        snapshot ? h('div', { className: 'usagehub-cards', style: { display: 'grid', gap: '10px' } },
-          h(Card, { label: t('codex'), entry: snapshot.codex, t }),
-          h(Card, { label: t('antigravity'), entry: snapshot.antigravity, t }),
-          h('p', { className: 'usagehub-note' },
-            `${t('updated')}: ${new Date(snapshot.fetchedAt).toLocaleString(t('dateLocale'), { dateStyle: 'medium', timeStyle: 'short' })}`)
-        ) : null,
-        snapshot?.codex.canReset && !confirming ? h('div', null,
+        h('div', { className: 'usagehub-cards', style: { display: 'grid', gap: '10px' } },
+          h(Card, { label: t('codex'), state: states.codex, t }),
+          h(Card, { label: t('antigravity'), state: states.antigravity, t })),
+        states.codex.data?.entry.canReset && !confirming ? h('div', null,
           h('button', {
             type: 'button', className: 'usagehub-button',
-            disabled: busy || refreshing,
-            onClick: () => { setNotice(''); setConfirming(true) },
+            disabled: busy || !canReset,
+            onClick: () => setConfirming(true),
           }, t('useReset'))
         ) : null,
         confirming ? h('div', { className: 'usagehub-confirm', role: 'group', 'aria-label': t('resetConfirm') },

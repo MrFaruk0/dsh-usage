@@ -1,4 +1,4 @@
-import { readUsage, renderUsageText, consumeCodexReset } from './usage-core.js'
+import { createUsageReader, renderUsageText, consumeCodexReset } from './usage-core.js'
 import { resolveOptions } from './options.js'
 import { registerUsageRemote } from './remote.js'
 
@@ -7,22 +7,13 @@ export const inject = ['commands']
 
 export function apply(ctx, rawConfig = {}) {
   const config = resolveOptions(rawConfig)
-  const { codexBinary, agyBinary, timeoutMs, locale } = config
-  let cache = null
-  let cacheAt = 0
-
-  async function read(refresh) {
-    const now = Date.now()
-    if (!refresh && cache && now - cacheAt < 15000) return cache
-    cache = await readUsage({ codexBinary, agyBinary, timeoutMs, locale })
-    cacheAt = now
-    return cache
-  }
+  const { codexBinary, timeoutMs, locale } = config
+  const { read, readProvider, clear } = createUsageReader(config)
 
   async function consumeReset(idempotencyKey) {
-    const result = await consumeCodexReset({ codexBinary, timeoutMs, idempotencyKey, locale })
-    cache = null
-    return result
+    try {
+      return await consumeCodexReset({ codexBinary, timeoutMs, idempotencyKey, locale })
+    } finally { clear() }
   }
 
   if (ctx.commands) {
@@ -46,6 +37,6 @@ export function apply(ctx, rawConfig = {}) {
     }), 'dsh-usage /kotalar command')
   }
 
-  registerUsageRemote(ctx, { read, consumeReset })
-  return () => { cache = null }
+  registerUsageRemote(ctx, { read, readProvider, consumeReset })
+  return clear
 }
