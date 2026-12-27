@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project uses [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] - Unreleased
+
+- Added official DeepSeek API balances and native signed-in wallet reads. USD and CNY stay separate; wallet-only responses do not imply API availability.
+- Reworked the composer and Settings with remaining-quota bars, reset countdowns, exact local times, per-provider recovery, visibility preferences and keyboard navigation.
+- Added Simplified Chinese, the optional `/usage` alias and a reproducible Brave demo with synthetic account data.
+- Hardened error handling, child-process cancellation, owner authorization and reset confirmation tests. No new runtime dependencies.
+- **Compatibility:** targets DSH `^0.4.0-rc.1` and the matching Typert protocol. For DSH 0.3 prereleases, stay on v0.2.0.
+
 ## [0.2.0] - 2026-12-26
 
 ### Changed

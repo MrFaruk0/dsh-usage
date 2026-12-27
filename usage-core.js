@@ -9,7 +9,7 @@ import { normalizeLocale } from './options.js'
 import { readBalance } from './balance.js'
 
 // Keep in sync with package.json; test/package.test.js checks this.
-export const VERSION = '0.2.0'
+export const VERSION = '0.3.0'
 
 const DATE_TIME = {
   en: new Intl.DateTimeFormat('en-US', {

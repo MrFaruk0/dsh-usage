@@ -1,116 +1,88 @@
 # dsh-usage
 
-[![CI](https://github.com/MrFaruk0/dsh-usage/actions/workflows/ci.yml/badge.svg)](https://github.com/MrFaruk0/dsh-usage/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-70dfcc.svg)](LICENSE)
+English · [简体中文](README.zh-CN.md) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md)
 
-**See your Codex and Antigravity quotas inside DeepSeek Harness — without leaving the conversation.**
+**Check your DeepSeek balance and remaining Codex and Antigravity quotas without leaving the conversation.**
 
-<p align="center">
-  <img src="docs/demo.gif" alt="Animated demo of dsh-usage: a Usage popover shows Codex and Antigravity windows and asks for confirmation before using a reset credit." width="860">
-</p>
+An unofficial, independently maintained [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (DSH) plugin. Not affiliated with DeepSeek, OpenAI or Google.
 
-<p align="center"><sub>Animated product preview. Every value in it is synthetic demo data; the GIF is not a capture of a real account.</sub></p>
+<p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/demo.png"><img src="docs/demo.gif" width="560" alt="The Usage panel shows separate balances and quota windows. The user opens a Codex reset confirmation and cancels."></picture></p>
 
-`dsh-usage` is a community bundle for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (DSH). It reads quota information from the CLIs you are already signed in to and puts the result next to your composer.
+[Still preview](docs/demo.png) · Real plugin components in a mock composer, with synthetic data only.
 
-## Features
+## Install
 
-- **A Usage popover in the composer.** The `Usage` button sits beside `Workspace Write`. Click it to see:
-  - Codex remaining usage for each window Codex reports (such as 5-hour and weekly), plus reset times.
-  - Available Codex reset credits, their titles and expiry, when Codex returns that information.
-  - Antigravity quota groups and remaining usage for their windows, with reset times.
-- **Settings → Usage & limits.** A wider text view of the same two providers.
-- **`/kotalar` command.** Ask for a plain-text snapshot without sending a model prompt.
-- **Explicit reset flow.** Using a Codex reset credit takes two separate clicks: *Use reset credit*, then *Yes, use credit*. **Cancel** or **Escape** spends nothing. Reset spending is never automatic.
-- **English and Turkish interface strings**, plus configurable host text for `/kotalar` and reset results.
+1. Check the compatibility table below. Clone the source into a directory you control:
 
-Each provider works independently. If one CLI is missing or signed out, that provider is reported as unavailable while the other can still load.
-
-## Requirements
-
-| Component | Requirement |
-| --- | --- |
-| DSH | Tested with **0.3.0-rc.4 on Windows**. The manifest declares `>=0.3.0-rc.1 <0.4.0`; other DSH versions and Linux/macOS are untested. |
-| Codex (optional provider) | A working Codex CLI with `codex app-server --stdio` and an existing signed-in account. |
-| Antigravity (optional provider) | A working `agy` CLI with `agy usage --json` and an existing signed-in account. |
-
-The bundle uses DSH's pre-release Host, Client and Typert extension APIs. Treat those APIs, the two provider CLIs, and their quota response shapes as things that can change.
-
-## Install from source
-
-The package is not published to npm (`private: true`). Install the checkout as a local DSH plugin:
-
-1. Clone the repository to a folder you control.
-
-   ```powershell
+   ```sh
    git clone https://github.com/MrFaruk0/dsh-usage.git
    ```
 
-2. In DSH, open **Plugins → Add plugin** and choose the cloned `dsh-usage` folder.
-3. If DSH asks to reload, allow it. Open a new session if the Usage button is not visible yet.
-4. Click **Usage** under the composer and press **Refresh**.
+2. In DSH, open **Plugins → Add plugin**, choose the cloned `dsh-usage` folder and reload if prompted. DSH resolves dependencies. No build or npm publication is required.
+3. Open **Usage** below the composer. The sliders button opens provider controls. **Settings → Usage & limits** shows full details, local reset dates, connection status and individual refresh controls.
 
-DSH's plugin installer resolves the two runtime dependencies declared by the bundle. Node.js 24 was used for development and CI.
+For updates, review the changes, run `git pull --ff-only` in the checkout and restart DSH. This tracks `main`, which may be ahead of published releases. Do not bypass a DSH version warning.
 
-## Configure CLI paths
+## Compatibility and setup
 
-By default the plugin launches `codex` and `agy` from `PATH`. If a command is not on `PATH`, set its full path using an environment variable before starting DSH:
+Each provider is optional. Configure only the ones you use.
 
-```powershell
-$env:DSH_USAGE_CODEX_BINARY = 'C:\path\to\codex.exe'
-$env:DSH_USAGE_AGY_BINARY = 'C:\path\to\agy.exe'
-```
+| Component | Requirement / verification |
+| --- | --- |
+| dsh-usage 0.3.0 | DSH `^0.4.0-rc.1`. Checked service contracts and slots on Windows with DSH 0.4.0-rc.1. UI tested in isolated Brave with mock RPC, not against live accounts. Other versions and operating systems unverified. |
+| Older DSH | For DSH 0.3.0-rc.4 use [v0.2.0](https://github.com/MrFaruk0/dsh-usage/tree/v0.2.0) instead. |
+| DeepSeek API | Configure the official API key under **Settings → Models**. DSH resolves the configured key reference (default `DEEPSEEK_API_KEY`) through its credential service. If using the environment, supply it securely to the DSH process before launch. Never paste a key into chat or plugin settings. |
+| DeepSeek sign-in | Sign in under **Settings → Account**. When no official key is available, the native account service can return recharge and bonus wallets. It does not report an API availability flag or an authoritative total. |
+| Codex | Install and sign in with `codex login`. Requires `codex app-server --stdio` with `account/rateLimits/read`. Reset actions require CLI support for `account/rateLimitResetCredit/consume`. |
+| Antigravity | Sign in to the `agy` CLI. Check that `agy usage --json` works in the environment used by DSH. |
 
-The same values can be supplied as `codexBinary` and `agyBinary` in the plugin's host configuration. Precedence is: explicit plugin config → environment variable → command on `PATH`. Paths are passed directly to `child_process.spawn`; they are never interpolated into a shell command.
+**Which balance is this?** An official API key takes precedence over sign-in. A rejected key is reported, not silently replaced with another account. The Host asks DSH to authorize only [GET /user/balance](https://api-docs.deepseek.com/api/get-user-balance/) at `https://api.deepseek.com`, with redirects disabled. A proxy or third-party model does not establish a DeepSeek balance. If a separate signed-in wallet is available, it is labelled as an account wallet. The plugin never infers billing from the selected model.
 
-| Option | Environment variable | Default | Notes |
-| --- | --- | --- | --- |
-| `codexBinary` | `DSH_USAGE_CODEX_BINARY` | `codex` | Codex CLI executable. |
-| `agyBinary` | `DSH_USAGE_AGY_BINARY` | `agy` | Antigravity CLI executable. |
-| `timeoutMs` | — | `20000` | Per-provider budget including one optional retry. Values below `3000` or non-numeric values fall back to the default. |
-| `locale` | `DSH_USAGE_LOCALE` | `en` | `en` or `tr`. Controls host-generated text such as `/kotalar` and reset result messages. Interactive labels follow DSH's locale. |
+USD and CNY are displayed separately. Total, topped-up and granted amounts are decimal strings, not an estimated spending limit. **API available** means the API reported sufficient balance, not a service health check.
 
-## How it works
+## Daily use
 
-- The popover and Settings show each provider as it responds. Successful results are fresh for 15 seconds; on reopening, results under five minutes old appear with their read time while stale data refreshes. Refresh bypasses freshness but joins any active read. A failed refresh marks retained values as last known and disables reset for unverified Codex data.
-- A read spawns a short-lived `codex app-server --stdio` process and performs the `account/rateLimits/read` JSON-RPC call. Antigravity is read with `agy usage --json`.
-- A reset sends `account/rateLimitResetCredit/consume` with an idempotency key after the two-step UI confirmation.
-- The Client bundle registers the composer popover, the Settings page and localized labels. It does not scrape the DOM or make network requests of its own.
-- `usagehub.read`, `usagehub.readProvider` and `usagehub.consumeReset` accept owner-authorized calls only: the Host rejects callers whose invocation principal is not the DSH owner. There is no background polling or reset command exposed to agents.
+- Bars represent **remaining**, not used, quota. At 10% or less the value is highlighted. Durations and group names come from the CLIs. Hover the clock for the local reset date or open provider details.
+- Refresh bypasses the 15-second freshness window and joins an ongoing read. Reopening can show the last successful read for up to five minutes. A failed refresh marks retained data as last known. Countdown updates are local; there is no background polling.
+- **Show in Usage** controls the compact view, not the account. Hidden providers remain accessible in Settings and text commands. The browser saves only hidden provider IDs.
+- **Use reset credit** opens a confirmation. Only **Yes, use credit** requests an irreversible Codex reset. Cancel or Escape backs out. No automatic spending or reset retries. After an uncertain result, check your credits first.
+- `/kotalar` and `/usage` (if available) return an owner-only text snapshot without a model request. **DSH can save command results in session history**. Prefer the popover in sessions you share.
 
-The demo page in [docs/demo.html](docs/demo.html) is a standalone, synthetic illustration used to render the README GIF. It is not part of the runtime plugin and has no access to real data.
+### Host options
 
-## Privacy and safety
+Explicit plugin configuration overrides environment variables, then defaults. CLI paths are executable paths, not shell commands.
 
-- **No credential storage.** The plugin does not open, copy or store credential files or tokens. It asks your installed CLIs to read the account they are already signed in to.
-- **Local processing.** The plugin does not send usage or account data to its own server; it has no telemetry and no external network client. The CLIs talk to their providers as they normally do.
-- **Display data only.** The snapshot contains quota windows, reset timestamps, plan labels, reset-credit metadata and short CLI error strings. Nothing is persisted to disk by the plugin; the cache lives in process memory and is discarded by a reset or plugin reload.
-- **Reset credits are irreversible and guarded.** Spending is possible only through the interactive, two-step confirmation. There is no auto-spend, no scheduled action and no agent tool for it. **Yes, use credit** is the only path that calls the provider.
-- **This is not a quota-bypass tool.** It shows what your existing subscription entitlement and CLIs report.
+| Option | Environment | Default |
+| --- | --- | --- |
+| `codexBinary` | `DSH_USAGE_CODEX_BINARY` | `codex` |
+| `agyBinary` | `DSH_USAGE_AGY_BINARY` | `agy` |
+| `timeoutMs` | — | `20000` per provider, including at most one transient retry; minimum `3000` |
+| `locale` | `DSH_USAGE_LOCALE` | `en` for command output; also `tr` and `zh-CN`. UI follows the DSH locale with English fallback. |
 
-Please keep tokens, credentials, account identifiers and unredacted CLI output out of issues and pull requests. Use synthetic values for screenshots and bug reports.
+## Privacy and troubleshooting
 
-## Known limits
+The Host runs trusted local CLIs with fixed arguments and no shell. The CLIs contact their providers. DSH manages account credentials and expired sessions. The plugin does not read credential files, cookies or conversation logs, send completions, collect telemetry, or offer payment actions. Owner-only Typert RPCs carry display data, not keys or raw diagnostics. Successful snapshots are cached in process memory. See [Security](SECURITY.md).
 
-- Tested only on Windows 11 with DSH 0.3.0-rc.4. No claim is made for other platforms or unreleased DSH builds.
-- **Unofficial and not affiliated** with DeepSeek, OpenAI or Google. `agy usage --json` and the Codex app-server RPCs are interfaces of those CLIs, not a compatibility guarantee. A CLI update can break a provider until this bundle is updated.
-- Antigravity reset credits are not shown or spent. Its CLI does not expose a reset-credit action to this bundle.
-- Labels such as `Gemini Models` or `Claude and GPT models` are provider-supplied group names and are displayed verbatim. Window labels are derived from the reported duration.
-- The popover shows the data the CLI returns. When Codex omits reset-credit details, the interface says so instead of guessing.
-- DSH is pre-release software. Plugin bundles depend on its extension APIs and should be checked after every DSH upgrade.
+| Symptom | Try |
+| --- | --- |
+| Missing button or provider | Check DSH compatibility, reload and open a new session. Check visibility and connection status in Settings. |
+| CLI not found | Restart DSH after changing `PATH`, or set the binary override to a trusted absolute executable path. |
+| Balance unavailable | Verify the official API origin and credential or sign in to DSH. On 401/403 check the key; on 429 wait before retrying. Missing data is not zero. |
+| Last known / timeout | Refresh just that provider. A slow CLI does not block other rows. DSH's own wallet request can finish after the plugin's deadline. |
+| No reset action | Codex must report an available credit and the snapshot must be verified. Antigravity resets are not supported. |
+| `/usage` unavailable | Use `/kotalar`; another command may own the alias. |
 
 ## Development
 
-```powershell
-npm ci
-npm run check
-npm test
+Node.js 24: `npm ci`, `npm run check`, `npm test`. Tests use synthetic fixtures and mock authorization. Child-process tests may skip when pipes are forbidden.
+
+Optional demo on Windows with Brave, Python 3 and Pillow:
+
+```sh
+npm install --prefix node_modules/demo-tools react@18 react-dom@18 playwright-core
+node docs/capture-demo.mjs --all
 ```
 
-Tests use Node's built-in test runner and synthetic fixtures only. They never call a real account, reset a credit or require Codex/Antigravity sign-in. A few tests that spawn child processes skip automatically when the environment forbids subprocess pipes.
+Set `DSH_DEMO_BRAVE` to the Brave executable if installed elsewhere. The harness serves only local demo files on loopback, loads the real Client entry with synthetic remotes and uses a temporary browser profile. For the previous UI, run `node docs/capture-demo.mjs --before --rev 736da68` with Git history available.
 
-Issue reports are welcome. Keep changes small and include a fixture or test for parser changes. Do not include real usage data or secrets.
-
-## License
-
-[MIT](LICENSE). `dsh-usage` is an independent community project, not an official DeepSeek bundle.
+[MIT](LICENSE). Please use synthetic data in issues, tests and screenshots.
