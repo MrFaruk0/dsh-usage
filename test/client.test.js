@@ -40,8 +40,9 @@ test('Client and Host codecs agree, including wallet nulls and all three provide
 })
 
 // Minimal hook runner for the confirmation state machine. No DOM clicks, no real RPC.
-test('only the second step spends, duplicate confirmation joins the lock and refresh invalidates approval', async () => {
-  let cursor = 0, calls = 0
+test('only the second step spends, passes selected creditId, duplicate confirmation joins the lock and refresh invalidates approval', async () => {
+  let cursor = 0
+  const calls = []
   const memory = [], effects = []
   const react = {
     createElement: (type, props, ...children) => ({ type, props, children }),
@@ -54,8 +55,8 @@ test('only the second step spends, duplicate confirmation joins the lock and ref
     useEffect(fn) { effects.push(fn) },
   }
   const { slots } = await client(react, {
-    readProvider: async (_, mode) => ({ ok: true, value: mode === 'peek' ? null : { fetchedAt: Date.now(), entry: { ok: true, canReset: true } } }),
-    consumeReset: async () => { calls++; return { ok: true, value: { outcome: 'reset' } } },
+    readProvider: async (_, mode) => ({ ok: true, value: mode === 'peek' ? null : { fetchedAt: Date.now(), entry: { ok: true, canReset: true, resetCount: 2, resetCredits: [{ id: 'cred-1', title: 'Reset A', description: null, expiresAt: null }, { id: 'cred-2', title: 'Reset B', description: null, expiresAt: null }] } } }),
+    consumeReset: async (key, creditId) => { calls.push({ key, creditId }); return { ok: true, value: { outcome: 'reset' } } },
   })
   const page = slots['settings.section']
   function render() {
@@ -66,17 +67,18 @@ test('only the second step spends, duplicate confirmation joins the lock and ref
   effects.splice(0).forEach(fn => fn())
   await new Promise(resolve => setImmediate(resolve))
   await render().spend()
-  render().setConfirm(true)
-  render().setConfirm(false)
+  render().setConfirm({ key: 'cred-1', id: 'cred-1', name: 'Reset A' })
+  render().setConfirm(null)
   await render().spend()
-  render().setConfirm(true)
+  render().setConfirm({ key: 'cred-2', id: 'cred-2', name: 'Reset B' })
   render().load('codex', true)
   await new Promise(resolve => setImmediate(resolve))
   await render().spend()
-  assert.equal(calls, 0)
-  render().setConfirm(true)
+  assert.equal(calls.length, 0)
+  render().setConfirm({ key: 'cred-2', id: 'cred-2', name: 'Reset B' })
   const ui = render()
   await Promise.all([ui.spend(), ui.spend()])
-  assert.equal(calls, 1)
-  assert.equal(render().confirm, false)
+  assert.equal(calls.length, 1)
+  assert.equal(calls[0].creditId, 'cred-2')
+  assert.equal(render().confirm, null)
 })

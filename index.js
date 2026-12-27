@@ -11,9 +11,9 @@ export function apply(ctx, rawConfig = {}) {
   const { codexBinary, timeoutMs, locale } = config
   const { read, readProvider, clear } = createUsageReader({ ...config, resolveKey: balanceSource(ctx, locale, VERSION) })
 
-  async function consumeReset(idempotencyKey) {
+  async function consumeReset(idempotencyKey, creditId = null) {
     try {
-      return await consumeCodexReset({ codexBinary, timeoutMs, idempotencyKey, locale })
+      return await consumeCodexReset({ codexBinary, timeoutMs, idempotencyKey, creditId, locale })
     } finally { clear() }
   }
 

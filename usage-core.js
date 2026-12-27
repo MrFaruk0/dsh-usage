@@ -408,6 +408,7 @@ export function normalizeCodexSnapshot(result, locale = 'en') {
   const resetCredits = (Array.isArray(resetSummary?.credits) ? resetSummary.credits : [])
     .filter(credit => credit && credit.status === 'available')
     .map(credit => ({
+      id: typeof credit.id === 'string' && credit.id.trim() ? credit.id : null,
       title: typeof credit.title === 'string' ? credit.title : null,
       description: typeof credit.description === 'string' ? credit.description : null,
       expiresAt: typeof credit.expiresAt === 'number' ? credit.expiresAt : null,
@@ -628,8 +629,9 @@ export function resetMessage(outcome, locale = 'en') {
   return messages[outcome] ?? L.unknownOutcome.replace('{outcome}', outcome)
 }
 
-export async function consumeCodexReset({ codexBinary, timeoutMs = 20000, idempotencyKey, locale = 'en', signal }) {
-  const outcome = await codexRpc(codexBinary, timeoutMs, 'account/rateLimitResetCredit/consume', { idempotencyKey }, signal)
+export async function consumeCodexReset({ codexBinary, timeoutMs = 20000, idempotencyKey, creditId = null, locale = 'en', signal }) {
+  const params = creditId ? { idempotencyKey, creditId } : { idempotencyKey }
+  const outcome = await codexRpc(codexBinary, timeoutMs, 'account/rateLimitResetCredit/consume', params, signal)
   const value = ['reset', 'nothingToReset', 'noCredit', 'alreadyRedeemed'].includes(outcome?.outcome) ? outcome.outcome : 'unknown'
   return { outcome: value, message: resetMessage(value, locale) }
 }

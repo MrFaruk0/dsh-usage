@@ -38,6 +38,7 @@ const snapshotSchema = z.object({
     resetCount: z.number().nullable(),
     canReset: z.boolean(),
     resetCredits: z.array(z.object({
+      id: z.string().nullable(),
       title: z.string().nullable(),
       description: z.string().nullable(),
       expiresAt: z.number().nullable(),
@@ -64,6 +65,7 @@ const snapshotCodec = codec('usageSnapshot', snapshotSchema)
 const resetCodec = codec('resetResult', resetSchema)
 const refresh = parameter('refresh', codec('refresh', z.boolean()))
 const idempotencyKey = parameter('idempotencyKey', codec('idempotencyKey', z.string().min(1).max(200)))
+const creditId = parameter('creditId', codec('creditId', z.string().min(1).max(200).nullable()))
 
 const remote = createTypertRemoteInfo({
   package: packageName,
@@ -75,7 +77,7 @@ const remote = createTypertRemoteInfo({
     ], codec('providerResult', z.object({
       fetchedAt: z.number(), entry: z.union([snapshotSchema.shape.codex, snapshotSchema.shape.antigravity, snapshotSchema.shape.deepseek]),
     }).nullable())),
-    'usagehub/consumeReset': method([idempotencyKey], resetCodec),
+    'usagehub/consumeReset': method([idempotencyKey, creditId], resetCodec),
   },
 }, z)
 
@@ -106,8 +108,8 @@ export function registerUsageRemote(ctx, operations) {
     readProvider(provider, mode) {
       return ownerCall(this.ctx, () => operations.readProvider(provider, mode), 'usagehub/read-failed')
     }
-    consumeReset(idempotencyKey) {
-      return ownerCall(this.ctx, () => operations.consumeReset(idempotencyKey), 'usagehub/reset-failed')
+    consumeReset(idempotencyKey, creditId = null) {
+      return ownerCall(this.ctx, () => operations.consumeReset(idempotencyKey, creditId), 'usagehub/reset-failed')
     }
   })
 }

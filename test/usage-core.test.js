@@ -20,8 +20,8 @@ const CODEX_RESULT = {
   rateLimitResetCredits: {
     availableCount: 2,
     credits: [
-      { status: 'available', title: 'Synthetic reset A', description: 'Demo credit', expiresAt: 1_800_086_400 },
-      { status: 'redeemed', title: 'Expired credit' },
+      { id: 'credit-a', status: 'available', title: 'Synthetic reset A', description: 'Demo credit', expiresAt: 1_800_086_400 },
+      { id: 'credit-expired', status: 'redeemed', title: 'Expired credit' },
       { status: 'available', title: null },
     ],
   },
@@ -67,10 +67,12 @@ test('Codex snapshot normalizes windows, clamps remaining usage, and filters res
   assert.equal(snapshot.canReset, true)
   assert.equal(snapshot.resetCredits.length, 2)
   assert.deepEqual(snapshot.resetCredits[0], {
+    id: 'credit-a',
     title: 'Synthetic reset A',
     description: 'Demo credit',
     expiresAt: 1_800_086_400,
   })
+  assert.equal(snapshot.resetCredits[1].id, null)
   assert.equal(snapshot.resetCredits[1].title, null)
   assert.match(snapshot.text, /^Plan: plus/m)
   assert.match(snapshot.text, /5h limit: 63% left/)

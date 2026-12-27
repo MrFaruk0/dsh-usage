@@ -30,7 +30,7 @@ window.__ModuleLoader__.load({
         ok: z.boolean(), error: z.string().nullable(), planType: z.string().nullable(),
         windows: z.array(windowSchema), resetCount: z.number().nullable(), canReset: z.boolean(),
         resetCredits: z.array(z.object({
-          title: z.string().nullable(), description: z.string().nullable(), expiresAt: z.number().nullable(),
+          id: z.string().nullable(), title: z.string().nullable(), description: z.string().nullable(), expiresAt: z.number().nullable(),
         })),
         text: z.string(),
       }),
@@ -70,7 +70,10 @@ window.__ModuleLoader__.load({
         {
           id: `${packageName}#usagehub/consumeReset`, service: 'usagehub', namespace: 'usagehub', method: 'consumeReset',
           invocation: { kind: 'direct' },
-          parameters: [parameter('idempotencyKey', codec('idempotencyKey', z.string().min(1).max(200)))],
+          parameters: [
+            parameter('idempotencyKey', codec('idempotencyKey', z.string().min(1).max(200))),
+            parameter('creditId', codec('creditId', z.string().min(1).max(200).nullable())),
+          ],
           result: codec('resetResult', resetSchema),
         },
       ],
@@ -113,9 +116,11 @@ window.__ModuleLoader__.load({
       left: ['{n} left', '{n} kaldı', '剩余 {n}'], weekly: ['Weekly', 'Haftalık', '每周'], limit: ['Limit', 'Limit', '限额'],
       resets: ['Resets in', 'Yenilenmeye kalan', '距离重置'], due: ['Reset due', 'Yenileme zamanı', '待重置'], unknown: ['Unknown', 'Bilinmiyor', '未知'],
       d: ['d', 'g', '天'], h: ['h', 'sa', '小时'], m: ['m', 'dk', '分钟'],
-      credits: ['Reset credits', 'Sıfırlama hakkı', '重置次数'], expires: ['Expires', 'Son kullanım', '到期时间'],
-      use: ['Use reset credit', 'Hakkı kullan', '使用重置机会'], cancel: ['Cancel', 'Vazgeç', '取消'], confirm: ['Yes, use credit', 'Evet, hakkı kullan', '确认使用'],
-      question: ['Spend one Codex credit to reset eligible limits? This cannot be undone.', 'Uygun limitleri sıfırlamak için bir Codex hakkı kullanılsın mı? Bu işlem geri alınamaz.', '使用一次 Codex 重置机会来重置符合条件的限额？此操作无法撤销。'],
+      credits: ['Resets', 'Sıfırlama hakkı', '重置次数'], resetCredit: ['Reset credit', 'Sıfırlama hakkı', '重置机会'],
+      noCredits: ['No reset credits available.', 'Kullanılabilir sıfırlama hakkı yok.', '暂无可用的重置次数。'],
+      expires: ['Expires', 'Son kullanım', '到期时间'],
+      use: ['Use', 'Kullan', '使用'], cancel: ['Cancel', 'Vazgeç', '取消'], confirm: ['Yes, use', 'Evet, kullan', '确认使用'],
+      question: ['Use "{name}" to reset eligible Codex limits? This cannot be undone.', 'Uygun Codex limitlerini sıfırlamak için "{name}" kullanılsın mı? Bu işlem geri alınamaz.', '确定使用“{name}”重置符合条件的 Codex 限额吗？此操作无法撤销。'],
       reset: ['Eligible limits reset.', 'Uygun limitler sıfırlandı.', '已重置符合条件的限额。'], nothingToReset: ['Nothing to reset. No credit used.', 'Sıfırlanacak limit yok. Hak kullanılmadı.', '无需重置，未消耗次数。'],
       alreadyRedeemed: ['Request already completed.', 'Bu istek zaten tamamlandı.', '此请求已完成。'], noCredit: ['No reset credits left.', 'Sıfırlama hakkı kalmadı.', '没有可用的重置次数。'],
       resetFailed: ['Reset not verified. Check credits before trying again.', 'Sıfırlama doğrulanamadı. Tekrar denemeden önce haklarını kontrol et.', '无法确认重置结果。请先核对剩余次数再重试。'],
@@ -175,9 +180,18 @@ window.__ModuleLoader__.load({
       .usagehub .uh-track i { display:block; height:100%; background:var(--accent); border-radius:inherit }
       .usagehub .uh-low .uh-track i { background:var(--warn) }
       .usagehub .uh-low strong { color:var(--warn) }
-      .usagehub .uh-credit { margin-top:2px }
-      .usagehub .usagehub-reset-button,.usagehub .uh-action { background:var(--hover); color:var(--ink); padding-inline:10px }
-      .usagehub .usagehub-confirm { display:grid; gap:8px; padding:10px; border-radius:9px; background:var(--hover) }
+      .usagehub .uh-credits { display:grid; gap:6px; margin-top:2px }
+      .usagehub .usagehub-resets-toggle { width:100%; justify-content:space-between; padding:6px 10px; border-radius:9px; border:1px solid var(--line); color:var(--muted) }
+      .usagehub .usagehub-resets-toggle strong { color:var(--ink); font-weight:600 }
+      .usagehub .usagehub-resets-toggle[aria-expanded=true] { color:var(--ink); background:var(--hover) }
+      .usagehub .usagehub-resets-toggle[aria-expanded=true] svg { transform:rotate(180deg) }
+      .usagehub .usagehub-resets-list { display:grid; gap:6px }
+      .usagehub .uh-credit-item { display:grid; gap:8px; padding:8px 10px; border-radius:9px; border:1px solid var(--line) }
+      .usagehub .uh-credit-info { display:grid; gap:2px; flex:1 }
+      .usagehub .uh-credit-title { font-size:12.5px; font-weight:500; color:var(--ink) }
+      .usagehub .uh-credits-empty { padding:2px 8px }
+      .usagehub .usagehub-reset-button,.usagehub .uh-action { background:var(--hover); color:var(--ink); padding-inline:10px; flex:none }
+      .usagehub .usagehub-confirm { display:grid; gap:8px; padding:9px 10px; border-radius:8px; background:var(--hover) }
       .usagehub .usagehub-confirm button:last-child { color:var(--warn); font-weight:600 }
       .usagehub label { display:flex; gap:6px; align-items:center; min-height:28px; cursor:pointer; font-size:12px }
       .usagehub input { margin:0; accent-color:var(--accent); width:15px; height:15px }
@@ -195,6 +209,7 @@ window.__ModuleLoader__.load({
       }
       @media (prefers-reduced-motion:no-preference) {
         .usagehub button,.usagehub-trigger { transition:background-color .14s,color .14s,transform .14s }
+        .usagehub .usagehub-resets-toggle svg { transition:transform .16s ease }
         .usagehub button:enabled:active,.usagehub-trigger:active { transform:scale(.97) }
         .usagehub .uh-skeleton { animation:uh-wait 1s ease-in-out infinite alternate }
         @keyframes uh-wait { to { opacity:.4 } }
@@ -209,7 +224,7 @@ window.__ModuleLoader__.load({
       trigger: 'M3 17a10 10 0 1 1 18 0M12 14l5-6M7 19h10',
       refresh: 'M20 5v6h-6M4 19v-6h6M20 11a8 8 0 0 0-14-4M4 13a8 8 0 0 0 14 4',
       manage: 'M3 7h4m5 0h9M3 17h9m5 0h4M12 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0M17 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0',
-      close: 'M5 5l14 14M19 5 5 19', back: 'M20 12H4m7-7-7 7 7 7',
+      close: 'M5 5l14 14M19 5 5 19', back: 'M20 12H4m7-7-7 7 7 7', chevron: 'm6 9 6 6 6-6',
     }
     function icon(id, size = 16) {
       return h('svg', { viewBox: '0 0 24 24', width: size, height: size, 'aria-hidden': true, fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' }, h('path', { d: paths[id] }))
@@ -225,7 +240,7 @@ window.__ModuleLoader__.load({
       const api = ctx.remote.usagehub
       return {
         readProvider: async (provider, mode) => unwrap(await api.readProvider(provider, mode)),
-        consumeReset: async key => unwrap(await api.consumeReset(key)),
+        consumeReset: async (key, creditId = null) => unwrap(await api.consumeReset(key, creditId)),
       }
     }
 
@@ -241,7 +256,7 @@ window.__ModuleLoader__.load({
       const [hiddenIds, setHidden] = useState(visibility)
       const [states, setStates] = useState({})
       const [notice, setNotice] = useState('')
-      const [confirm, setConfirm] = useState(false)
+      const [confirm, setConfirm] = useState(null)
       const [busy, setBusy] = useState(false)
       const [now, setNow] = useState(Date.now)
       const generation = useRef({})
@@ -259,7 +274,7 @@ window.__ModuleLoader__.load({
         function update(patch) {
           if (current()) setStates(prev => ({ ...prev, [id]: { ...prev[id], ...patch } }))
         }
-        if (id === 'codex') setConfirm(false)
+        if (id === 'codex') setConfirm(null)
         update({ pending: true, failure: '', ...(clear && { data: null }) })
         async function run() {
           if (!force) {
@@ -293,7 +308,8 @@ window.__ModuleLoader__.load({
         lock.current = true
         setBusy(true); setNotice('')
         try {
-          const { outcome } = await ops.consumeReset(crypto.randomUUID())
+          const creditId = typeof confirm.id === 'string' && confirm.id ? confirm.id : null
+          const { outcome } = await ops.consumeReset(crypto.randomUUID(), creditId)
           setNotice(['reset', 'noCredit', 'nothingToReset', 'alreadyRedeemed'].includes(outcome) ? outcome : 'resetFailed')
         } catch { setNotice('resetFailed') }
         finally {
@@ -348,25 +364,63 @@ window.__ModuleLoader__.load({
     }
     function Credits({ entry, ui }) {
       const { t, detailed, confirm, setConfirm, spend, busy, canReset } = ui
-      const trigger = useRef(null)
+      const [open, setOpen] = useState(false)
+      const expanded = open || Boolean(confirm)
+      const listId = detailed ? 'uh-resets-settings' : 'uh-resets-popover'
+      const triggers = useRef({})
+      const toggleRef = useRef(null)
       const cancel = useRef(null)
-      const previous = useRef(false)
+      const previous = useRef(null)
       useEffect(() => {
         if (confirm) cancel.current?.focus()
-        else if (previous.current) trigger.current?.focus()
+        else if (previous.current) (triggers.current[previous.current.key] || toggleRef.current)?.focus()
         previous.current = confirm
       }, [confirm])
-      if (!detailed && !entry.resetCount) return null
-      return h(Fragment, null,
-        h('div', { className: 'uh-line uh-credit' },
-          h('span', { className: 'uh-meta' }, `${t('credits')}: ${entry.resetCount ?? t('unknown')}`),
-          !confirm && entry.resetCount > 0 && button(t('use'), () => setConfirm(true), { className: 'usagehub-reset-button', ref: trigger, disabled: !canReset || busy })),
-        (detailed || confirm) && entry.resetCredits.map((credit, i) => h('p', { className: 'uh-meta', key: i },
-          [credit.title, credit.description, credit.expiresAt && `${t('expires')}: ${exact(credit.expiresAt * 1000, t)}`].filter(Boolean).join(' · '))),
-        confirm && h('div', { className: 'usagehub-confirm', role: 'group', 'aria-label': t('question') },
-          h('p', null, t('question')), h('div', { className: 'uh-line' },
-            button(t('cancel'), () => setConfirm(false), { ref: cancel, disabled: busy }),
-            button(t('confirm'), spend, { disabled: busy || !canReset })) ))
+      const count = entry.resetCount
+      const hasCount = typeof count === 'number'
+      const rawCredits = Array.isArray(entry.resetCredits) ? entry.resetCredits : []
+      if (!detailed && !hasCount && !rawCredits.length) return null
+      const items = rawCredits.length
+        ? rawCredits.map((credit, i) => ({
+            key: credit.id || `credit-${i}`,
+            id: credit.id || null,
+            name: credit.title || (rawCredits.length > 1 ? `${t('resetCredit')} #${i + 1}` : t('resetCredit')),
+            meta: [credit.description, credit.expiresAt && `${t('expires')}: ${exact(credit.expiresAt * 1000, t)}`].filter(Boolean).join(' · '),
+          }))
+        : (count > 0 ? [{ key: 'credit-0', id: null, name: t('resetCredit'), meta: '' }] : [])
+      const label = `${t('credits')}: ${hasCount ? count : t('unknown')}`
+      function toggleList() {
+        if (expanded) { setConfirm(null); setOpen(false) }
+        else setOpen(true)
+      }
+      return h('div', { className: 'uh-credits' },
+        button(label, toggleList, {
+          className: 'usagehub-resets-toggle',
+          ref: toggleRef,
+          'aria-expanded': expanded,
+          'aria-controls': listId,
+        }, h(Fragment, null, h('span', null, `${t('credits')}: `, h('strong', null, hasCount ? String(count) : t('unknown'))), icon('chevron', 14))),
+        expanded && h('div', { id: listId, className: 'usagehub-resets-list' },
+          items.length === 0 && h('p', { className: 'uh-meta uh-credits-empty' }, t('noCredits')),
+          items.map(item => {
+            const active = confirm?.key === item.key
+            const prompt = t('question').replace('{name}', item.name)
+            return h('div', { className: 'uh-credit-item', key: item.key },
+              h('div', { className: 'uh-line' },
+                h('div', { className: 'uh-credit-info' },
+                  h('span', { className: 'uh-credit-title' }, item.name),
+                  item.meta && h('span', { className: 'uh-meta' }, item.meta)),
+                !active && button(`${t('use')} ${item.name}`, () => setConfirm(item), {
+                  className: 'usagehub-reset-button',
+                  ref: el => { if (el) triggers.current[item.key] = el; else delete triggers.current[item.key] },
+                  disabled: !canReset || busy,
+                }, t('use'))),
+              active && h('div', { className: 'usagehub-confirm', role: 'group', 'aria-label': prompt },
+                h('p', null, prompt),
+                h('div', { className: 'uh-line' },
+                  button(t('cancel'), () => setConfirm(null), { ref: cancel, disabled: busy }),
+                  button(t('confirm'), spend, { disabled: busy || !canReset }))))
+          })))
     }
     function Provider({ id, ui, manage }) {
       const { states, t, now, detailed, busy } = ui
@@ -414,13 +468,13 @@ window.__ModuleLoader__.load({
       const root = useRef(null)
       const manage = useRef(null)
       function switchView() {
-        ui.setConfirm(false); setDetailed(!detailed)
+        ui.setConfirm(null); setDetailed(!detailed)
         manage.current?.focus()
       }
       function keyDown(e) {
         if (e.key === 'Escape' && (onClose || ui.confirm)) {
           e.preventDefault(); e.stopPropagation()
-          if (ui.confirm) ui.setConfirm(false)
+          if (ui.confirm) ui.setConfirm(null)
           else if (detailed) switchView()
           else onClose()
         }
