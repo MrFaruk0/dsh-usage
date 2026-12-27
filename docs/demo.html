@@ -1,424 +1,720 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>dsh-usage — synthetic product demo</title>
+  <link rel="icon" href="data:,">
+  <title>dsh-usage — Synthetic Component Harness</title>
   <style>
     :root {
-      --bg: #070b11;
-      --panel: #0f1621;
-      --panel-raised: #121c29;
-      --line: rgba(157, 185, 214, .17);
-      --line-strong: rgba(157, 185, 214, .28);
-      --text: #edf4fb;
-      --muted: #94a7bd;
-      --dim: #66788d;
-      --teal: #70dfcc;
-      --sky: #8fbdf0;
-      --amber: #f1c56c;
-      --popover: #101925;
-      --font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
-      --display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+      --demo-bg: #111317;
+      --demo-surface: #181b21;
+      --demo-surface-border: rgba(255, 255, 255, 0.09);
+      --demo-shadow: 0 18px 48px rgba(0, 0, 0, 0.42);
+      --demo-muted: #7f899a;
+      --demo-font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+
+      /* DSH theme tokens consumed by client.js (dark defaults) */
+      --dsw-alias-bg-layer-1: #1a1d24;
+      --dsw-alias-bg-layer-2: #22262f;
+      --dsw-alias-bg-layer-3: #2a2f3a;
+      --dsw-alias-border-l2: rgba(255, 255, 255, 0.08);
+      --dsw-alias-border-l3: rgba(255, 255, 255, 0.14);
+      --dsw-alias-label-primary: #f0f2f5;
+      --dsw-alias-label-secondary: #9aa3b2;
+      --dsw-alias-label-tertiary: #737d8f;
+      --dsw-alias-label-primary-foreground: #ffffff;
+      --dsw-alias-interactive-bg-hover: rgba(255, 255, 255, 0.07);
+      --dsw-alias-button-primary-fill: #3b82f6;
+      --dsw-alias-button-primary-hover: #2563eb;
+      --dsw-alias-state-business-primary: #60a5fa;
+      --dsw-alias-state-error-primary: #f87171;
+      --dsw-alias-state-warning-primary: #fbbf24;
     }
 
-    * { box-sizing: border-box; }
-    html, body { margin: 0; padding: 0; background: var(--bg); overflow: hidden; }
-    body { font-family: var(--font); color: var(--text); -webkit-font-smoothing: antialiased; }
+    html[data-theme="light"] {
+      --demo-bg: #f3f4f7;
+      --demo-surface: #ffffff;
+      --demo-surface-border: rgba(17, 24, 39, 0.10);
+      --demo-shadow: 0 18px 44px rgba(17, 24, 39, 0.10);
+      --demo-muted: #6b7280;
 
-    .stage {
-      position: relative;
-      width: 1120px;
-      height: 760px;
-      overflow: hidden;
-      isolation: isolate;
-      background:
-        radial-gradient(640px 420px at 9% 8%, rgba(98, 221, 204, .12), transparent 68%),
-        radial-gradient(680px 500px at 98% 92%, rgba(102, 143, 224, .14), transparent 70%),
-        linear-gradient(138deg, #070b12 0%, #0b111b 52%, #080d16 100%);
+      --dsw-alias-bg-layer-1: #ffffff;
+      --dsw-alias-bg-layer-2: #f7f8fa;
+      --dsw-alias-bg-layer-3: #eef0f4;
+      --dsw-alias-border-l2: rgba(17, 24, 39, 0.08);
+      --dsw-alias-border-l3: rgba(17, 24, 39, 0.14);
+      --dsw-alias-label-primary: #15181e;
+      --dsw-alias-label-secondary: #5a6372;
+      --dsw-alias-label-tertiary: #7d8594;
+      --dsw-alias-label-primary-foreground: #ffffff;
+      --dsw-alias-interactive-bg-hover: rgba(17, 24, 39, 0.055);
+      --dsw-alias-button-primary-fill: #2563eb;
+      --dsw-alias-button-primary-hover: #1d4ed8;
+      --dsw-alias-state-business-primary: #2563eb;
+      --dsw-alias-state-error-primary: #dc2626;
+      --dsw-alias-state-warning-primary: #d97706;
     }
-    .stage::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background-image:
-        linear-gradient(rgba(180, 209, 236, .045) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(180, 209, 236, .045) 1px, transparent 1px);
-      background-size: 48px 48px;
-      mask-image: radial-gradient(ellipse at 38% 40%, black 0%, transparent 72%);
-      pointer-events: none;
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--demo-bg);
+      color: var(--dsw-alias-label-primary);
+      font-family: var(--demo-font);
+      -webkit-font-smoothing: antialiased;
     }
-    .orb { position: absolute; border-radius: 999px; filter: blur(2px); pointer-events: none; }
-    .orb-a { width: 4px; height: 4px; left: 486px; top: 106px; background: var(--teal); box-shadow: 0 0 19px 5px rgba(112, 223, 204, .5); opacity: .8; }
-    .orb-b { width: 3px; height: 3px; left: 455px; top: 546px; background: var(--sky); box-shadow: 0 0 18px 5px rgba(143, 189, 240, .45); opacity: .8; }
 
-    /* Editorial column */
-    .pitch { position: absolute; left: 60px; top: 46px; bottom: 38px; width: 392px; display: flex; flex-direction: column; z-index: 2; }
-    .brand { display: flex; align-items: center; gap: 11px; height: 36px; }
-    .brand img { width: 32px; height: 32px; display: block; filter: drop-shadow(0 5px 14px rgba(112, 223, 204, .18)); }
-    .brand-name { font-size: 18px; font-weight: 660; letter-spacing: -.02em; }
-    .eyebrow { display: flex; align-items: center; gap: 9px; margin-top: 62px; color: #9ab6c9; font-size: 11px; font-weight: 650; letter-spacing: .17em; text-transform: uppercase; }
-    .eyebrow .pulse { width: 6px; height: 6px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 0 4px rgba(112, 223, 204, .12); }
-    h1 { margin: 16px 0 0; font-family: var(--display); font-weight: 640; font-size: 60px; line-height: 1.02; letter-spacing: -.055em; }
-    h1 .accent { display: inline-block; padding-right: 6px; background: linear-gradient(105deg, #e7f2fb 4%, #88e2d3 58%, #84b9e9 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
-    .lede { margin: 22px 0 0; max-width: 360px; color: #a9b9ca; font-size: 16px; line-height: 1.58; letter-spacing: -.005em; }
-    .points { display: grid; gap: 16px; margin-top: 36px; }
-    .point { display: flex; align-items: flex-start; gap: 13px; }
-    .point-icon { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid rgba(139, 174, 203, .22); border-radius: 9px; background: rgba(19, 31, 46, .76); color: var(--teal); }
-    .point-icon svg { width: 16px; height: 16px; display: block; }
-    .point strong { display: block; color: #dce8f3; font-size: 14px; font-weight: 620; letter-spacing: -.005em; line-height: 1.3; }
-    .point span { display: block; margin-top: 3px; color: #8fa2b8; font-size: 12.5px; line-height: 1.45; }
-    .footer { margin-top: auto; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
-    .open-badge { display: inline-flex; align-items: center; gap: 7px; color: #7f94aa; font-size: 10.5px; font-weight: 680; letter-spacing: .13em; text-transform: uppercase; }
-    .open-badge::before { content: ""; width: 16px; height: 1px; background: rgba(112, 223, 204, .65); }
-    .repo { color: #c4d6e7; font: 12.5px/1.5 Consolas, "Cascadia Mono", monospace; text-decoration: none; border-bottom: 1px solid rgba(157, 185, 214, .24); padding-bottom: 2px; }
+    /* Interactive harness bar (hidden when ?capture=1) */
+    .harness-controls {
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      z-index: 2000;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 8px;
+      border: 1px solid var(--demo-surface-border);
+      border-radius: 10px;
+      background: var(--demo-surface);
+      font-size: 12px;
+    }
+    .harness-controls select, .harness-controls button {
+      height: 26px;
+      padding: 0 8px;
+      border: 1px solid var(--dsw-alias-border-l3);
+      border-radius: 6px;
+      background: transparent;
+      color: var(--dsw-alias-label-primary);
+      font: inherit;
+      cursor: pointer;
+    }
+    .harness-controls select option {
+      background: var(--dsw-alias-bg-layer-1);
+      color: var(--dsw-alias-label-primary);
+    }
+    .harness-controls button:hover, .harness-controls select:hover {
+      background: var(--dsw-alias-interactive-bg-hover);
+    }
+    html[data-capture="1"] .harness-controls { display: none; }
 
-    /* Mock DSH window */
-    .mock { position: absolute; left: 500px; top: 32px; width: 580px; height: 696px; z-index: 3; }
-    .window { position: absolute; inset: 0; overflow: hidden; border: 1px solid rgba(159, 188, 219, .19); border-radius: 23px; background: linear-gradient(160deg, rgba(17, 26, 39, .96), rgba(10, 16, 25, .97)); box-shadow: 0 34px 80px rgba(0, 0, 0, .45), 0 1px 0 rgba(255, 255, 255, .035) inset; }
-    .window::before { content: ""; position: absolute; inset: 0; background-image: radial-gradient(rgba(173, 203, 232, .12) .8px, transparent .8px); background-size: 19px 19px; opacity: .35; mask-image: linear-gradient(to bottom, black, transparent 75%); }
-    .titlebar { position: relative; height: 52px; display: flex; align-items: center; justify-content: space-between; padding: 0 18px 0 20px; border-bottom: 1px solid rgba(157, 185, 214, .10); background: rgba(10, 16, 25, .48); }
-    .wb-left { display: flex; align-items: center; gap: 9px; color: #afc1d4; font-size: 12px; font-weight: 600; letter-spacing: -.005em; }
-    .wb-mark { display: grid; place-items: center; width: 23px; height: 23px; border: 1px solid rgba(112, 223, 204, .32); border-radius: 7px; color: var(--teal); font: 700 9px/1 Consolas, monospace; letter-spacing: .02em; background: rgba(112, 223, 204, .06); }
-    .wb-mode { padding: 4px 8px; border: 1px solid rgba(157, 185, 214, .14); border-radius: 6px; color: #73879e; font-size: 10px; letter-spacing: .01em; }
-    .workspace { position: absolute; inset: 52px 0 0; }
-    .ghost-line { position: absolute; left: 30px; top: 56px; display: grid; gap: 9px; opacity: .34; }
-    .ghost-line i { display: block; height: 7px; border-radius: 6px; background: linear-gradient(90deg, rgba(144, 169, 197, .35), rgba(144, 169, 197, .04)); }
-    .ghost-line i:nth-child(1) { width: 128px; }
-    .ghost-line i:nth-child(2) { width: 92px; }
-    .ghost-line i:nth-child(3) { width: 116px; }
-    .composer { position: absolute; left: 26px; right: 26px; bottom: 22px; height: 112px; border: 1px solid rgba(167, 195, 224, .22); border-radius: 19px; background: linear-gradient(180deg, rgba(21, 32, 47, .96), rgba(15, 24, 36, .98)); box-shadow: 0 16px 44px rgba(0, 0, 0, .26), 0 1px 0 rgba(255, 255, 255, .035) inset; }
-    .placeholder { padding: 16px 18px 0; color: #72869d; font-size: 13px; letter-spacing: -.002em; }
-    .composer-tools { position: absolute; left: 10px; right: 10px; bottom: 9px; display: flex; align-items: center; gap: 3px; height: 32px; }
-    .tool-chip { display: inline-flex; align-items: center; gap: 6px; height: 29px; padding: 0 9px; border-radius: 8px; color: #92a6bc; font-size: 12px; font-weight: 500; white-space: nowrap; }
-    .tool-chip svg { width: 13px; height: 13px; display: block; opacity: .8; }
-    .usage-trigger { display: inline-flex; align-items: center; gap: 6px; height: 29px; padding: 0 9px; border: 0; border-radius: 8px; background: transparent; color: #a6b9cc; font: inherit; font-size: 12px; font-weight: 560; cursor: pointer; transition: none; }
-    .usage-trigger svg { width: 14px; height: 14px; display: block; }
-    .usage-trigger.is-open, .usage-trigger.is-pressed { background: rgba(129, 167, 200, .15); color: #f0f6fc; }
-    .usage-trigger.is-open svg { color: var(--teal); }
-    .composer-tools .spacer { flex: 1; }
-    .model-chip { padding: 0 8px; color: #6f849a; font-size: 11px; }
-    .send { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; background: rgba(112, 223, 204, .13); color: #8fe7d7; }
-    .send svg { width: 14px; height: 14px; display: block; }
+    /* Neutral stage framing */
+    .harness-stage {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding: 24px 16px 28px;
+    }
+    html[data-view="settings"] .harness-stage {
+      justify-content: center;
+      padding: 28px 16px;
+    }
 
-    /* Synthetic usage popover — mirrors the plugin's actual popover layout */
-    .popover { position: absolute; z-index: 10; width: 392px; padding: 14px 16px 12px; border: 1px solid rgba(157, 185, 214, .25); border-radius: 14px; background: var(--popover); color: var(--text); font-size: 13px; line-height: 1.45; box-shadow: 0 28px 70px rgba(0, 0, 0, .56), 0 1px 0 rgba(255, 255, 255, .04) inset; opacity: 0; visibility: hidden; transform-origin: 24px 100%; }
-    .popover :is(h3, h4, p) { margin: 0; }
-    .pop-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
-    .pop-title { font-size: 16px; line-height: 1.3; font-weight: 650; letter-spacing: -.01em; }
-    .pop-actions { display: flex; align-items: center; gap: 2px; }
-    .ghost { display: inline-flex; align-items: center; justify-content: center; min-height: 28px; padding: 4px 8px; border: 0; border-radius: 8px; background: transparent; color: #97a9bd; font: inherit; font-size: 12px; }
-    .ghost.close { font-size: 13px; }
-    .group-head { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 8px; }
-    .group-title { margin: 0; font-size: 15px; line-height: 1.4; font-weight: 650; letter-spacing: -.01em; }
-    .plan { color: #92a5b9; font-size: 11px; font-weight: 550; text-transform: capitalize; }
-    .quota-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 7px 0; }
-    .quota-left { display: grid; gap: 2px; min-width: 0; }
-    .quota-label { font-size: 14px; line-height: 1.35; color: #e7eff8; }
-    .quota-reset { font-size: 12px; line-height: 1.45; color: #8fa2b7; }
-    .quota-right { display: inline-flex; align-items: center; gap: 8px; flex: none; min-height: 21px; }
-    .quota-pct { font-size: 13px; color: #9eb0c4; font-variant-numeric: tabular-nums; }
-    .ring { flex: none; display: inline-block; position: relative; width: 20px; height: 20px; border-radius: 50%; background: conic-gradient(#70dfcc calc(var(--p) * 1%), rgba(145, 173, 204, .23) 0); }
-    .ring::after { content: ""; position: absolute; inset: 3px; border-radius: 50%; background: var(--popover); }
-    .pop-divider { margin: 13px 0 12px; border: 0; border-top: 1px solid rgba(144, 169, 197, .17); }
-    .reset { display: grid; gap: 6px; margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(144, 169, 197, .17); }
-    .reset-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-    .reset-title { font-size: 14px; font-weight: 600; }
-    .reset-count { font-size: 12px; color: #93a6ba; font-variant-numeric: tabular-nums; }
-    .reset-desc { font-size: 12px; color: #8fa2b7; }
-    .btn { display: inline-flex; align-items: center; justify-content: center; justify-self: start; min-height: 32px; padding: 5px 11px; border: 1px solid rgba(157, 185, 214, .25); border-radius: 8px; background: transparent; color: #e9f2fb; font: inherit; font-weight: 520; }
-    .btn.primary { border-color: transparent; background: #70dfcc; color: #07110f; font-weight: 650; }
-    .btn.pressed { background: rgba(147, 177, 207, .18); }
-    .btn.primary.pressed { background: #8de9da; }
-    .reset > .btn { margin-top: 1px; }
-    .confirm { display: grid; gap: 10px; padding: 10px 12px; border: 1px solid rgba(157, 185, 214, .22); border-radius: 10px; background: rgba(126, 157, 188, .10); }
-    .confirm[hidden], .btn[hidden] { display: none; }
-    .confirm p { color: #dfe9f4; font-size: 12.5px; line-height: 1.47; }
-    .confirm-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-    .pop-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; color: #8195ab; font-size: 11px; }
-    .watermark { position: absolute; bottom: 8px; right: 43px; z-index: 6; display: flex; align-items: center; gap: 8px; padding: 5px 9px; border: 1px solid rgba(241, 197, 108, .2); border-radius: 999px; background: rgba(25, 25, 23, .55); color: #bba788; font: 600 9px/1.2 Consolas, "Cascadia Mono", monospace; letter-spacing: .11em; }
-    .watermark::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--amber); }
+    /* Popover view: quiet neutral composer strip holding real UsageControl */
+    .composer-shell {
+      width: min(440px, 100%);
+      border: 1px solid var(--demo-surface-border);
+      border-radius: 16px;
+      background: var(--demo-surface);
+      padding: 12px 14px 10px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.14);
+    }
+    html[data-theme="light"] .composer-shell {
+      box-shadow: 0 6px 22px rgba(17, 24, 39, 0.06);
+    }
+    .composer-input-placeholder {
+      height: 36px;
+      padding: 4px 2px 0;
+      color: var(--demo-muted);
+      font-size: 13px;
+      line-height: 1.4;
+      user-select: none;
+    }
+    .composer-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 6px;
+      border-top: 1px solid var(--dsw-alias-border-l2);
+    }
+    .composer-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+    .composer-send {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--dsw-alias-interactive-bg-hover);
+      color: var(--demo-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: none;
+    }
 
-    /* Animated cursor and click feedback */
-    .cursor { position: absolute; left: 0; top: 0; z-index: 30; width: 28px; height: 32px; pointer-events: none; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .45)); will-change: transform; }
-    .cursor svg { display: block; width: 28px; height: 32px; }
-    .ripple { position: absolute; left: 0; top: 0; z-index: 29; width: 46px; height: 46px; margin: -23px 0 0 -23px; border: 1.5px solid rgba(112, 223, 204, .9); border-radius: 50%; background: rgba(112, 223, 204, .11); pointer-events: none; opacity: 0; }
-    .end-glow { position: absolute; left: 60px; bottom: 33px; width: 236px; height: 26px; background: rgba(112, 223, 204, .13); filter: blur(18px); opacity: 0; pointer-events: none; }
+    /* Settings view: neutral centered surface holding real SettingsPage */
+    .settings-shell {
+      width: min(680px, 100%);
+      border: 1px solid var(--demo-surface-border);
+      border-radius: 16px;
+      background: var(--demo-surface);
+      padding: 20px 22px;
+      box-shadow: var(--demo-shadow);
+    }
+    @media (max-width: 560px) {
+      .harness-stage { padding: 12px 10px 16px; }
+      html[data-view="settings"] .harness-stage { padding: 12px 10px; justify-content: flex-start; }
+      .settings-shell { padding: 14px 14px; border-radius: 14px; }
+    }
+
+    .harness-error {
+      width: min(560px, 100%);
+      padding: 14px 16px;
+      border: 1px solid var(--dsw-alias-state-error-primary);
+      border-radius: 10px;
+      color: var(--dsw-alias-state-error-primary);
+      background: var(--demo-surface);
+      font: 12px/1.5 ui-monospace, Consolas, monospace;
+      white-space: pre-wrap;
+    }
   </style>
 </head>
 <body>
-  <main class="stage" id="stage">
-    <span class="orb orb-a"></span><span class="orb orb-b"></span>
+  <div class="harness-controls" id="harness-controls" aria-label="Demo harness controls">
+    <select id="ctrl-view" aria-label="View">
+      <option value="popover">Popover</option>
+      <option value="settings">Settings</option>
+    </select>
+    <select id="ctrl-theme" aria-label="Theme">
+      <option value="dark">Dark</option>
+      <option value="light">Light</option>
+    </select>
+    <select id="ctrl-locale" aria-label="Locale">
+      <option value="en">en</option>
+      <option value="tr">tr</option>
+      <option value="zh-CN">zh-CN</option>
+      <option value="zh">zh</option>
+    </select>
+    <select id="ctrl-scenario" aria-label="Scenario">
+      <option value="default">default</option>
+      <option value="loading">loading</option>
+      <option value="empty">empty</option>
+      <option value="single">single</option>
+      <option value="partial">partial</option>
+      <option value="low">low</option>
+      <option value="zero">zero</option>
+      <option value="confirm">confirm</option>
+      <option value="disconnected">disconnected</option>
+      <option value="failure">failure</option>
+    </select>
+    <button type="button" id="ctrl-apply">Apply</button>
+  </div>
 
-    <section class="pitch">
-      <div class="brand">
-        <img src="../icon.svg" alt="">
-        <span class="brand-name">dsh-usage</span>
-      </div>
-      <div class="eyebrow"><span class="pulse"></span>Plugin for DeepSeek Harness</div>
-      <h1>Your quotas,<br><span class="accent">in context.</span></h1>
-      <p class="lede">Codex and Antigravity limits, live inside DSH. No extra tab, no copied CLI output.</p>
-      <div class="points">
-        <div class="point">
-          <div class="point-icon"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M2 12V8M6 12V4M10 12V6M14 12V2"/></svg></div>
-          <div><strong>Limits at a glance</strong><span>5-hour and weekly windows, with reset times.</span></div>
-        </div>
-        <div class="point">
-          <div class="point-icon"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.8 13 3.8v3.8c0 3.2-2.1 5.4-5 6.6-2.9-1.2-5-3.4-5-6.6V3.8L8 1.8Z"/><path d="m5.6 8 1.6 1.6 3.2-3.4"/></svg></div>
-          <div><strong>Reset credits, made explicit</strong><span>Two-step confirmation. Never automatic.</span></div>
-        </div>
-        <div class="point">
-          <div class="point-icon"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><rect x="2.2" y="7" width="11.6" height="7" rx="1.8"/><path d="M5 7V5a3 3 0 0 1 6 0v2"/><circle cx="8" cy="10.5" r=".8" fill="currentColor" stroke="none"/></svg></div>
-          <div><strong>Local by design</strong><span>Uses your existing CLI sign-ins. Stores no credentials.</span></div>
-        </div>
-      </div>
-      <div class="footer">
-        <span class="open-badge">Open source · MIT</span>
-        <span class="repo">github.com/MrFaruk0/dsh-usage</span>
-      </div>
-    </section>
+  <main class="harness-stage" id="harness-stage"></main>
+  <div id="portal-root"></div>
 
-    <section class="mock" aria-label="Illustrative DeepSeek Harness window">
-      <div class="window">
-        <header class="titlebar">
-          <div class="wb-left"><span class="wb-mark">DSH</span><span>DeepSeek Harness</span></div>
-          <span class="wb-mode">preview</span>
-        </header>
-        <div class="workspace">
-          <div class="ghost-line"><i></i><i></i><i></i></div>
-          <div class="composer">
-            <div class="placeholder">Message DeepSeek…</div>
-            <div class="composer-tools">
-              <span class="tool-chip"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><rect x="2.2" y="2.2" width="11.6" height="11.6" rx="2.2"/><path d="M5.3 6h5.4M5.3 9h3.4"/></svg>Workspace Write</span>
-              <button class="usage-trigger" id="usage-btn" type="button" aria-haspopup="dialog" aria-expanded="false">
-                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2.5 13V8.5M8 13V3M13.5 13V6"/></svg>
-                <span>Usage</span>
-              </button>
-              <span class="spacer"></span>
-              <span class="model-chip">Codex</span>
-              <span class="send"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12V3M4.5 6.5 8 3l3.5 3.5"/></svg></span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <aside class="popover" id="popover" role="dialog" aria-label="Usage">
-      <div class="pop-head">
-        <h3 class="pop-title">Usage</h3>
-        <div class="pop-actions"><button class="ghost" type="button">Refresh</button><button class="ghost close" type="button" aria-label="Close">✕</button></div>
-      </div>
-      <section>
-        <div class="group-head"><h4 class="group-title">Gemini Models</h4></div>
-        <div class="quota-row">
-          <div class="quota-left"><div class="quota-label">Weekly limit</div><div class="quota-reset">Resets in 2d 6h</div></div>
-          <div class="quota-right"><span class="quota-pct">72% left</span><span class="ring" style="--p:72"></span></div>
-        </div>
-        <div class="quota-row">
-          <div class="quota-left"><div class="quota-label">5h limit</div><div class="quota-reset">Resets in 3h 12m</div></div>
-          <div class="quota-right"><span class="quota-pct">48% left</span><span class="ring" style="--p:48"></span></div>
-        </div>
-      </section>
-      <hr class="pop-divider">
-      <section>
-        <div class="group-head"><h4 class="group-title">Codex</h4><span class="plan">plus</span></div>
-        <div class="quota-row">
-          <div class="quota-left"><div class="quota-label">5h limit</div><div class="quota-reset">Resets in 2h 8m</div></div>
-          <div class="quota-right"><span class="quota-pct">65% left</span><span class="ring" style="--p:65"></span></div>
-        </div>
-        <div class="quota-row">
-          <div class="quota-left"><div class="quota-label">Weekly limit</div><div class="quota-reset">Resets in 4d 9h</div></div>
-          <div class="quota-right"><span class="quota-pct">41% left</span><span class="ring" style="--p:41"></span></div>
-        </div>
-        <div class="reset">
-          <div class="reset-head"><span class="reset-title">Reset credit</span><span class="reset-count">1 available</span></div>
-          <div class="reset-desc">Full reset (weekly + 5h)</div>
-          <div class="reset-desc">Expires: Dec 29, 2026, 6:00 PM</div>
-          <button class="btn" id="use-reset" type="button">Use reset credit</button>
-          <div class="confirm" id="confirm" hidden>
-            <p>Are you sure? Using one available Codex reset credit resets eligible rate-limit windows and cannot be undone.</p>
-            <div class="confirm-actions">
-              <button class="btn" id="cancel-reset" type="button">Cancel</button>
-              <button class="btn primary" id="confirm-reset" type="button">Yes, use credit</button>
-            </div>
-          </div>
-        </div>
-      </section>
-      <div class="pop-foot"><span>Read at: Dec 22, 2026, 5:08 PM</span></div>
-    </aside>
-
-    <div class="watermark">SYNTHETIC DEMO DATA</div>
-    <div class="end-glow" id="end-glow"></div>
-    <div class="ripple" id="ripple"></div>
-    <div class="cursor" id="cursor" aria-hidden="true">
-      <svg viewBox="0 0 28 32"><path d="M3.3 2.3 3.3 24.2 9.2 18.8 13 27.7 17.1 25.9 13.3 17.1 21.2 17.1Z" fill="#f5f9fd" stroke="#09111a" stroke-width="1.9" stroke-linejoin="round"/></svg>
-    </div>
-  </main>
+  <script src="../node_modules/demo-tools/node_modules/react/umd/react.production.min.js"></script>
+  <script src="../node_modules/demo-tools/node_modules/react-dom/umd/react-dom.production.min.js"></script>
 
   <script>
-    const stage = document.getElementById('stage')
-    const popover = document.getElementById('popover')
-    const usageBtn = document.getElementById('usage-btn')
-    const useReset = document.getElementById('use-reset')
-    const confirmBox = document.getElementById('confirm')
-    const cancelReset = document.getElementById('cancel-reset')
-    const confirmReset = document.getElementById('confirm-reset')
-    const cursor = document.getElementById('cursor')
-    const ripple = document.getElementById('ripple')
-    const endGlow = document.getElementById('end-glow')
+    (function () {
+      'use strict'
 
-    const DURATION = 6800
-    const T = {
-      enterStart: 80,
-      usageMoveStart: 190,
-      usageMoveEnd: 760,
-      usageClick: 810,
-      openAt: 870,
-      usageRestStart: 1080,
-      usageRestEnd: 1340,
-      resetMoveStart: 1980,
-      resetMoveEnd: 2610,
-      resetClick: 2670,
-      confirmAt: 2730,
-      cancelMoveStart: 3670,
-      cancelMoveEnd: 4280,
-      cancelClick: 4340,
-      cancelRestStart: 4620,
-      cancelRestEnd: 4880,
-      endGlowStart: 5480,
-      endGlowEnd: 6200,
-      closeStart: 6280,
-      closeEnd: 6560,
-      cursorFadeStart: 6380,
-      cursorFadeEnd: 6720,
-    }
-
-    const clamp = (value, low = 0, high = 1) => Math.max(low, Math.min(high, value))
-    const easeInOut = value => value < .5 ? 4 * value * value * value : 1 - Math.pow(-2 * value + 2, 3) / 2
-    const easeOut = value => 1 - Math.pow(1 - value, 3)
-    const lerp = (a, b, p) => ({ x: a.x + (b.x - a.x) * p, y: a.y + (b.y - a.y) * p })
-    const center = element => {
-      const r = element.getBoundingClientRect()
-      return { x: r.left + r.width / 2, y: r.top + r.height / 2 }
-    }
-    const setVisible = (element, visible) => { element.hidden = !visible }
-
-    function setConfirm(visible) {
-      setVisible(confirmBox, visible)
-      setVisible(useReset, !visible)
-    }
-
-    let targets = {}
-    function layout() {
-      const s = stage.getBoundingClientRect()
-      const b = usageBtn.getBoundingClientRect()
-      popover.style.left = `${b.left - s.left}px`
-      popover.style.bottom = `${s.bottom - b.top + 8}px`
-    }
-
-    function measure() {
-      layout()
-      setConfirm(false)
-      popover.style.visibility = 'visible'
-      popover.style.opacity = '0'
-      targets = {
-        usage: center(usageBtn),
-        reset: center(useReset),
-      }
-      setConfirm(true)
-      targets.cancel = center(cancelReset)
-      targets.confirm = center(confirmReset)
-      setConfirm(false)
-      popover.style.visibility = 'hidden'
-    }
-
-    function cursorAt(ms) {
-      const idle = { x: 1052, y: 698 }
-      const rest = { x: 1070, y: 698 }
-      if (ms < T.usageMoveStart) return { ...idle, opacity: easeOut(clamp((ms - T.enterStart) / 260)) }
-      if (ms < T.usageMoveEnd) return { ...lerp(idle, targets.usage, easeInOut((ms - T.usageMoveStart) / (T.usageMoveEnd - T.usageMoveStart))), opacity: 1 }
-      if (ms < T.usageRestStart) return { ...targets.usage, opacity: 1 }
-      if (ms < T.usageRestEnd) return { ...lerp(targets.usage, rest, easeInOut((ms - T.usageRestStart) / (T.usageRestEnd - T.usageRestStart))), opacity: 1 }
-      if (ms < T.resetMoveStart) return { ...rest, opacity: 1 }
-      if (ms < T.resetMoveEnd) return { ...lerp(rest, targets.reset, easeInOut((ms - T.resetMoveStart) / (T.resetMoveEnd - T.resetMoveStart))), opacity: 1 }
-      if (ms < T.cancelMoveStart) return { ...targets.reset, opacity: 1 }
-      if (ms < T.cancelMoveEnd) return { ...lerp(targets.reset, targets.cancel, easeInOut((ms - T.cancelMoveStart) / (T.cancelMoveEnd - T.cancelMoveStart))), opacity: 1 }
-      if (ms < T.cancelRestStart) return { ...targets.cancel, opacity: 1 }
-      if (ms < T.cancelRestEnd) return { ...lerp(targets.cancel, rest, easeInOut((ms - T.cancelRestStart) / (T.cancelRestEnd - T.cancelRestStart))), opacity: 1 }
-      return { ...rest, opacity: 1 }
-    }
-
-    function clickAt(ms, time, target) {
-      if (ms < time || ms >= time + 420) return
-      const p = (ms - time) / 420
-      const x = targets[target].x
-      const y = targets[target].y
-      ripple.style.left = `${x}px`
-      ripple.style.top = `${y}px`
-      ripple.style.opacity = String((1 - p) * .75)
-      ripple.style.transform = `scale(${0.36 + easeOut(p) * 1.05})`
-    }
-
-    function setDemoTime(ms) {
-      const time = ((ms % DURATION) + DURATION) % DURATION
-      const confirming = time >= T.confirmAt && time < T.cancelClick
-      setConfirm(confirming)
-
-      const sinceOpen = time - T.openAt
-      const openP = sinceOpen < 0
-        ? 0
-        : time < T.closeStart
-          ? easeOut(clamp(sinceOpen / 250))
-          : 1 - easeInOut(clamp((time - T.closeStart) / (T.closeEnd - T.closeStart)))
-      popover.style.visibility = openP > 0 ? 'visible' : 'hidden'
-      popover.style.opacity = String(openP)
-      popover.style.transform = `translateY(${(1 - openP) * 10}px) scale(${0.975 + openP * 0.025})`
-      usageBtn.classList.toggle('is-open', openP > .3)
-      usageBtn.setAttribute('aria-expanded', openP > .3 ? 'true' : 'false')
-
-      const pressUsage = time >= T.usageClick && time < T.usageClick + 170
-      const pressReset = time >= T.resetClick && time < T.resetClick + 170
-      const pressCancel = time >= T.cancelClick && time < T.cancelClick + 170
-      usageBtn.classList.toggle('is-pressed', pressUsage)
-      useReset.classList.toggle('pressed', pressReset)
-      cancelReset.classList.toggle('pressed', pressCancel)
-
-      clickAt(time, T.usageClick, 'usage')
-      if (time < T.usageClick + 420) {
-        const active = time >= T.usageClick
-        if (!active) ripple.style.opacity = '0'
-      } else if (time >= T.resetClick && time < T.resetClick + 420) {
-        clickAt(time, T.resetClick, 'reset')
-      } else if (time >= T.cancelClick && time < T.cancelClick + 420) {
-        clickAt(time, T.cancelClick, 'cancel')
-      } else {
-        ripple.style.opacity = '0'
+      const params = new URLSearchParams(location.search)
+      const config = {
+        view: params.get('view') === 'settings' ? 'settings' : 'popover',
+        theme: params.get('theme') === 'light' ? 'light' : 'dark',
+        locale: params.get('locale') || 'en',
+        scenario: params.get('scenario') || 'default',
+        capture: params.get('capture') === '1',
+        open: params.get('open') === '1' || params.get('scenario') === 'confirm',
+        fixedNow: params.has('now') ? Number(params.get('now')) : null,
       }
 
-      const position = cursorAt(time)
-      const pressed = pressUsage || pressReset || pressCancel
-      const cursorFadeOut = 1 - easeInOut(clamp((time - T.cursorFadeStart) / (T.cursorFadeEnd - T.cursorFadeStart)))
-      cursor.style.opacity = String((position.opacity ?? 1) * cursorFadeOut)
-      cursor.style.transform = `translate(${position.x - 4}px, ${position.y - 3}px) scale(${pressed ? 0.88 : 1})`
-      cursor.style.transformOrigin = '4px 3px'
+      document.documentElement.dataset.theme = config.theme
+      document.documentElement.dataset.view = config.view
+      document.documentElement.dataset.capture = config.capture ? '1' : '0'
+      document.documentElement.lang = config.locale
 
-      const glowOut = 1 - easeInOut(clamp((time - T.closeStart + 80) / 260))
-      endGlow.style.opacity = String(easeOut(clamp((time - T.endGlowStart) / (T.endGlowEnd - T.endGlowStart))) * glowOut * .74)
-    }
-
-    const params = new URLSearchParams(location.search)
-    measure()
-    setDemoTime(0)
-    window.setDemoTime = setDemoTime
-    window.__demoReady = true
-    if (!params.has('capture')) {
-      const started = performance.now()
-      const tick = now => {
-        setDemoTime((now - started) % DURATION)
-        requestAnimationFrame(tick)
+      if (Number.isFinite(config.fixedNow)) {
+        const anchor = config.fixedNow
+        Date.now = () => anchor
       }
-      requestAnimationFrame(tick)
-    }
+
+      const nowMs = Date.now()
+      const nowSec = Math.floor(nowMs / 1000)
+
+      // Minimal zod shim supporting client.js descriptor construction with zero CDN/network deps.
+      function makeSchema(kind, extra) {
+        const s = Object.assign({ _kind: kind }, extra)
+        const chain = () => s
+        s.nullable = chain
+        s.optional = chain
+        s.min = chain
+        s.max = chain
+        s.describe = chain
+        s.default = chain
+        s.catch = chain
+        s.refine = chain
+        s.transform = chain
+        s.passthrough = chain
+        s.strict = chain
+        s.strip = chain
+        s.extend = (shape) => makeSchema('object', { shape: Object.assign({}, s.shape, shape) })
+        s.parse = (v) => v
+        s.safeParse = (v) => ({ success: true, data: v })
+        return s
+      }
+
+      const zodShim = {
+        z: {
+          object: (shape) => makeSchema('object', { shape: shape || {} }),
+          string: () => makeSchema('string'),
+          number: () => makeSchema('number'),
+          boolean: () => makeSchema('boolean'),
+          array: (item) => makeSchema('array', { item }),
+          enum: (values) => makeSchema('enum', { values }),
+          union: (options) => makeSchema('union', { options }),
+          literal: (value) => makeSchema('literal', { value }),
+          record: (key, value) => makeSchema('record', { key, value }),
+          null: () => makeSchema('null'),
+          undefined: () => makeSchema('undefined'),
+          unknown: () => makeSchema('unknown'),
+          any: () => makeSchema('any'),
+          toJSONSchema: (schema) => ({ type: schema && schema._kind || 'object' }),
+        },
+      }
+
+      // Only synthetic fixtures; no Host or credential access.
+      function formatTextCodex(opts) {
+        if (!opts.ok) return opts.error || 'Codex usage unavailable.'
+        const lines = []
+        if (opts.planType) lines.push(`Plan: ${opts.planType}`)
+        for (const w of opts.windows) {
+          lines.push(`${w.label}: ${w.remainingPercent == null ? '—' : `${Math.round(w.remainingPercent)}% left`}`)
+        }
+        if (opts.resetCount === 0) lines.push('Reset credit: none')
+        else if (opts.resetCount > 0) lines.push(`Reset credit: ${opts.resetCount} available`)
+        return lines.join('\n')
+      }
+
+      function formatTextAntigravity(opts) {
+        if (!opts.ok) return opts.error || 'Antigravity usage unavailable.'
+        const lines = []
+        for (const g of opts.groups) {
+          lines.push(`${g.name}:`)
+          for (const w of g.windows) {
+            lines.push(`  ${w.label}: ${w.remainingPercent == null ? '—' : `${Math.round(w.remainingPercent)}% left`}`)
+          }
+        }
+        return lines.join('\n')
+      }
+
+      function buildFixtures(scenario) {
+        const fetchedAt = nowMs - 8000
+        const defaultCodex = {
+          ok: true,
+          error: null,
+          planType: 'plus',
+          windows: [
+            { id: 'primary', label: '5h limit', durationMinutes: 300, usedPercent: 28, remainingPercent: 72, resetsAt: nowSec + 3 * 3600 + 22 * 60 },
+            { id: 'secondary', label: 'Weekly limit', durationMinutes: 10080, usedPercent: 46, remainingPercent: 54, resetsAt: nowSec + 4 * 86400 + 9 * 3600 },
+          ],
+          resetCount: 2,
+          canReset: true,
+          resetCredits: [
+            { title: 'Reset credit', description: 'Synthetic demo credit', expiresAt: nowSec + 18 * 86400 },
+            { title: null, description: null, expiresAt: nowSec + 32 * 86400 },
+          ],
+        }
+        defaultCodex.text = formatTextCodex(defaultCodex)
+
+        const defaultAntigravity = {
+          ok: true,
+          error: null,
+          groups: [
+            {
+              name: 'Gemini Models',
+              windows: [
+                { label: '5h limit', window: '5h', remainingPercent: 81, resetsAt: nowSec + 2 * 3600 + 40 * 60 },
+                { label: 'Weekly limit', window: 'weekly', remainingPercent: 64, resetsAt: nowSec + 5 * 86400 + 3 * 3600 },
+              ],
+            },
+            {
+              name: 'Claude and GPT models',
+              windows: [
+                { label: 'Weekly limit', window: 'weekly', remainingPercent: 48, resetsAt: nowSec + 3 * 86400 + 14 * 3600 },
+              ],
+            },
+          ],
+        }
+        defaultAntigravity.text = formatTextAntigravity(defaultAntigravity)
+
+        const defaultDeepseek = {
+          ok: true,
+          error: null,
+          available: true,
+          balances: [{ currency: 'USD', total: '12.48', granted: '2.48', toppedUp: '10.00' }],
+          text: '',
+        }
+
+        const presets = {
+          default: { codex: defaultCodex, antigravity: defaultAntigravity, deepseek: defaultDeepseek },
+          confirm: { codex: defaultCodex, antigravity: defaultAntigravity, deepseek: defaultDeepseek },
+          loading: { pendingForever: true },
+          empty: {
+            codex: { ok: true, error: null, planType: null, windows: [], resetCount: null, canReset: false, resetCredits: [], text: 'Codex did not return any quota windows.' },
+            antigravity: { ok: true, error: null, groups: [], text: 'agy usage did not return any quota groups.' },
+            deepseek: { ok: true, error: null, available: false, balances: [], text: '' },
+          },
+          single: {
+            codex: {
+              ok: true, error: null, planType: 'plus',
+              windows: [{ id: 'primary', label: '5h limit', durationMinutes: 300, usedPercent: 18, remainingPercent: 82, resetsAt: nowSec + 4 * 3600 + 5 * 60 }],
+              resetCount: 1, canReset: true,
+              resetCredits: [{ title: 'Reset credit', description: 'Synthetic demo credit', expiresAt: nowSec + 12 * 86400 }],
+              text: 'Plan: plus\n5h limit: 82% left\nReset credit: 1 available',
+            },
+            antigravity: { ok: false, error: 'missing' },
+            deepseek: { ok: false, error: 'missing' },
+          },
+          partial: {
+            codex: {
+              ok: false, error: 'timeout', planType: null,
+              windows: [], resetCount: null, canReset: false, resetCredits: [],
+              text: 'Could not read Codex limits (timed out).',
+            },
+            antigravity: defaultAntigravity,
+            deepseek: { ok: false, error: 'missing', available: false, balances: [], text: '' },
+          },
+          low: {
+            codex: {
+              ok: true, error: null, planType: 'pro',
+              windows: [
+                { id: 'primary', label: '5h limit', durationMinutes: 300, usedPercent: 93, remainingPercent: 7, resetsAt: nowSec + 48 * 60 },
+                { id: 'secondary', label: 'Weekly limit', durationMinutes: 10080, usedPercent: 91, remainingPercent: 9, resetsAt: nowSec + 11 * 3600 + 15 * 60 },
+              ],
+              resetCount: 1, canReset: true,
+              resetCredits: [{ title: 'Reset credit', description: 'Synthetic demo credit', expiresAt: nowSec + 9 * 86400 }],
+              text: 'Plan: pro\n5h limit: 7% left\nWeekly limit: 9% left\nReset credit: 1 available',
+            },
+            antigravity: {
+              ok: true, error: null,
+              groups: [
+                {
+                  name: 'Gemini Models',
+                  windows: [
+                    { label: '5h limit', window: '5h', remainingPercent: 8, resetsAt: nowSec + 32 * 60 },
+                    { label: 'Weekly limit', window: 'weekly', remainingPercent: 10, resetsAt: nowSec + 1 * 86400 + 5 * 3600 },
+                  ],
+                },
+              ],
+              text: 'Gemini Models:\n  5h limit: 8% left\n  Weekly limit: 10% left',
+            },
+            deepseek: {
+              ok: true, error: null, available: true,
+              balances: [{ currency: 'USD', total: '0.84', granted: '0.00', toppedUp: '0.84' }],
+              text: '',
+            },
+          },
+          zero: {
+            codex: {
+              ok: true, error: null, planType: 'plus',
+              windows: [
+                { id: 'primary', label: '5h limit', durationMinutes: 300, usedPercent: 100, remainingPercent: 0, resetsAt: nowSec + 2 * 3600 + 10 * 60 },
+                { id: 'secondary', label: 'Weekly limit', durationMinutes: 10080, usedPercent: 100, remainingPercent: 0, resetsAt: nowSec + 2 * 86400 + 6 * 3600 },
+              ],
+              resetCount: 0, canReset: false, resetCredits: [],
+              text: 'Plan: plus\n5h limit: 0% left\nWeekly limit: 0% left\nReset credit: none',
+            },
+            antigravity: {
+              ok: true, error: null,
+              groups: [
+                { name: 'Gemini Models', windows: [{ label: 'Weekly limit', window: 'weekly', remainingPercent: 0, resetsAt: nowSec + 20 * 3600 }] },
+              ],
+              text: 'Gemini Models:\n  Weekly limit: 0% left',
+            },
+            deepseek: {
+              ok: true, error: null, available: false,
+              balances: [{ currency: 'USD', total: '0.00', granted: '0.00', toppedUp: '0.00' }],
+              text: '',
+            },
+          },
+          disconnected: {
+            codex: { ok: false, error: 'missing', planType: null, windows: [], resetCount: null, canReset: false, resetCredits: [], text: 'Codex is not connected.' },
+            antigravity: { ok: false, error: 'missing', groups: [], text: 'Antigravity is not connected.' },
+            deepseek: { ok: false, error: 'missing', available: false, balances: [], text: '' },
+          },
+          wallets: {
+            codex: defaultCodex, antigravity: defaultAntigravity,
+            deepseek: { ok: true, available: null, balances: [
+              { currency: 'CNY', total: null, granted: '1E-8', toppedUp: '0E-16' },
+              { currency: 'USD', total: null, granted: null, toppedUp: '0.00000000000000000005' },
+            ] },
+          },
+          stale: { codex: defaultCodex, antigravity: defaultAntigravity, deepseek: defaultDeepseek },
+          failure: {
+            codex: defaultCodex,
+            antigravity: defaultAntigravity,
+            deepseek: { ok: false, error: 'timeout', available: false, balances: [], text: '' },
+          },
+        }
+
+        const chosen = presets[scenario] || presets.default
+        return { fetchedAt, ...chosen }
+      }
+
+      const activeFixtures = buildFixtures(config.scenario)
+      window.mockCalls = []
+      const registeredLocale = {}
+      const registeredSlots = {}
+      let mountedContribution = null
+
+      function pickDict(dicts, lang) {
+        if (!dicts) return {}
+        if (dicts[lang]) return dicts[lang]
+        const lower = String(lang || '').toLowerCase()
+        for (const k of Object.keys(dicts)) {
+          if (k.toLowerCase() === lower) return dicts[k]
+        }
+        if (lower === 'zh-cn' || lower === 'zh') {
+          if (dicts['zh-CN']) return dicts['zh-CN']
+          if (dicts.zh) return dicts.zh
+          for (const k of Object.keys(dicts)) {
+            if (k.toLowerCase().startsWith('zh')) return dicts[k]
+          }
+        }
+        const base = lower.split('-')[0]
+        if (dicts[base]) return dicts[base]
+        return dicts.en || {}
+      }
+
+      function createMockCtx() {
+        const effects = []
+        const remoteApi = {
+          usagehub: {
+            async read(refresh) {
+              if (activeFixtures.pendingForever) return new Promise(() => {})
+              return {
+                ok: true,
+                value: {
+                  fetchedAt: activeFixtures.fetchedAt,
+                  codex: activeFixtures.codex,
+                  antigravity: activeFixtures.antigravity,
+                  deepseek: activeFixtures.deepseek,
+                },
+              }
+            },
+            async readProvider(provider, mode) {
+              window.mockCalls.push([provider, mode])
+              if (activeFixtures.pendingForever) return new Promise(() => {})
+              const entry = activeFixtures[provider]
+              if (!entry) return { ok: true, value: null }
+              if (mode === 'peek') {
+                return { ok: true, value: entry.ok ? { fetchedAt: activeFixtures.fetchedAt, entry } : null }
+              }
+              if (config.scenario === 'stale' && provider === 'codex') return { ok: false, error: { code: 'failed' } }
+              if (config.scenario === 'failure' && provider === 'deepseek') {
+                return { ok: false, error: { code: 'timeout' } }
+              }
+              return { ok: true, value: { fetchedAt: activeFixtures.fetchedAt, entry } }
+            },
+            async consumeReset(idempotencyKey) {
+              window.mockCalls.push(['reset'])
+              if (activeFixtures.codex && activeFixtures.codex.ok && activeFixtures.codex.resetCount > 0) {
+                activeFixtures.codex = {
+                  ...activeFixtures.codex,
+                  resetCount: Math.max(0, activeFixtures.codex.resetCount - 1),
+                  canReset: activeFixtures.codex.resetCount - 1 > 0,
+                  windows: activeFixtures.codex.windows.map((w) => ({ ...w, usedPercent: 0, remainingPercent: 100 })),
+                }
+                activeFixtures.codex.text = formatTextCodex(activeFixtures.codex)
+                return { ok: true, value: { outcome: 'reset', message: 'Reset credit was used; eligible rate-limit windows were reset.' } }
+              }
+              return { ok: true, value: { outcome: 'no_credit', message: 'No reset credit is available.' } }
+            },
+          },
+        }
+
+        const localeApi = {
+          register(ns, dicts) {
+            registeredLocale[ns] = dicts
+            return () => { delete registeredLocale[ns] }
+          },
+          bind(ns) {
+            return (key) => {
+              const dicts = registeredLocale[ns] || {}
+              const chosen = pickDict(dicts, config.locale)
+              if (Object.prototype.hasOwnProperty.call(chosen, key)) return chosen[key]
+              const fallback = dicts.en || {}
+              if (Object.prototype.hasOwnProperty.call(fallback, key)) return fallback[key]
+              return key
+            }
+          },
+        }
+
+        const slotsApi = {
+          inject(slotName, fn) {
+            return fn()
+          },
+          register(meta, Component) {
+            registeredSlots[meta.name] = { meta, Component }
+            return () => { delete registeredSlots[meta.name] }
+          },
+        }
+
+        const ctx = {
+          effect(fn) {
+            const dispose = fn()
+            effects.push(dispose)
+            return dispose
+          },
+          locale: localeApi,
+          slots: slotsApi,
+          remote: {
+            async $mount(contribution) {
+              mountedContribution = contribution
+            },
+            ...remoteApi,
+          },
+          inject(deps, fn) {
+            const promise = Promise.resolve().then(() => fn(ctx))
+            return { await: () => promise }
+          },
+        }
+        return ctx
+      }
+
+      // Intercept window.__ModuleLoader__.load from actual ../client.js
+      let loadedModule = null
+      window.__ModuleLoader__ = {
+        load(mod) {
+          loadedModule = mod
+        },
+      }
+
+      function showError(err) {
+        const stage = document.getElementById('harness-stage')
+        stage.innerHTML = ''
+        const pre = document.createElement('pre')
+        pre.className = 'harness-error'
+        pre.textContent = String(err && err.stack || err)
+        stage.appendChild(pre)
+      }
+
+      // Wire interactive controls
+      const ctrlView = document.getElementById('ctrl-view')
+      const ctrlTheme = document.getElementById('ctrl-theme')
+      const ctrlLocale = document.getElementById('ctrl-locale')
+      const ctrlScenario = document.getElementById('ctrl-scenario')
+      const ctrlApply = document.getElementById('ctrl-apply')
+      ctrlView.value = config.view
+      ctrlTheme.value = config.theme
+      ctrlLocale.value = config.locale
+      ctrlScenario.value = config.scenario
+      ctrlApply.addEventListener('click', () => {
+        const next = new URLSearchParams()
+        next.set('view', ctrlView.value)
+        next.set('theme', ctrlTheme.value)
+        next.set('locale', ctrlLocale.value)
+        next.set('scenario', ctrlScenario.value)
+        if (ctrlView.value === 'popover') next.set('open', '1')
+        location.search = next.toString()
+      })
+
+      async function boot() {
+        if (!loadedModule || typeof loadedModule.factory !== 'function') {
+          throw new Error('client.js did not call window.__ModuleLoader__.load')
+        }
+        const plugin = loadedModule.factory((name) => {
+          if (name === 'react') return window.React
+          if (name === 'react-dom') return window.ReactDOM
+          if (name === 'zod') return zodShim
+          throw new Error(`Unexpected require('${name}') in client.js`)
+        })
+
+        const ctx = createMockCtx()
+        await plugin.apply(ctx)
+
+        const stage = document.getElementById('harness-stage')
+        const portalRoot = document.getElementById('portal-root')
+        const h = window.React.createElement
+        const Portal = ({ children }) => window.ReactDOM.createPortal(children, portalRoot)
+        const useDocumentPortal = () => Portal
+
+        if (config.view === 'settings') {
+          const entry = registeredSlots['settings.section']
+          if (!entry) throw new Error('settings.section slot was not registered by client.js')
+          const props = entry.meta.inject ? entry.meta.inject() : {}
+          const shell = document.createElement('div')
+          shell.className = 'settings-shell'
+          stage.appendChild(shell)
+          window.ReactDOM.createRoot(shell).render(h(entry.Component, props))
+        } else {
+          const entry = registeredSlots['conversation.input.left']
+          if (!entry) throw new Error('conversation.input.left slot was not registered by client.js')
+          const props = Object.assign({}, entry.meta.inject ? entry.meta.inject() : {}, { useDocumentPortal })
+          const shell = document.createElement('div')
+          shell.className = 'composer-shell'
+          const placeholder = document.createElement('div')
+          placeholder.className = 'composer-input-placeholder'
+          placeholder.textContent = ''
+          const bar = document.createElement('div')
+          bar.className = 'composer-bar'
+          const left = document.createElement('div')
+          left.className = 'composer-left'
+          const send = document.createElement('div')
+          send.className = 'composer-send'
+          send.setAttribute('aria-hidden', 'true')
+          send.innerHTML = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M8 12.5V3.5M4.5 7L8 3.5L11.5 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+          bar.appendChild(left)
+          bar.appendChild(send)
+          shell.appendChild(placeholder)
+          shell.appendChild(bar)
+          stage.appendChild(shell)
+          window.ReactDOM.createRoot(left).render(h(entry.Component, props))
+
+          if (config.open) {
+            await new Promise((r) => setTimeout(r, 80))
+            const trigger = document.querySelector('.usagehub-trigger')
+            if (trigger) trigger.click()
+            await new Promise((r) => setTimeout(r, activeFixtures.pendingForever ? 100 : 220))
+            if (config.scenario === 'confirm') {
+              const resetBtn = document.querySelector('.usagehub-reset-button')
+              if (resetBtn) resetBtn.click()
+              await new Promise((r) => setTimeout(r, 120))
+            }
+          }
+        }
+
+        window.__demoHarness = {
+          config,
+          contribution: mountedContribution,
+          slots: Object.keys(registeredSlots),
+          localeKeys: Object.keys(registeredLocale),
+          hasDeepseek: Boolean(activeFixtures.deepseek),
+          ready: true,
+        }
+        window.__demoReady = true
+      }
+
+      window.__bootDemoHarness = boot
+      window.__showDemoError = showError
+    })()
+  </script>
+  <script src="../client.js"></script>
+  <script>
+    window.__bootDemoHarness().catch((err) => window.__showDemoError(err))
   </script>
 </body>
 </html>
