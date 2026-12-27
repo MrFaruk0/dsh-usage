@@ -7,6 +7,10 @@
   <title>dsh-usage — Synthetic Component Harness</title>
   <style>
     :root {
+      /* Compatibility aliases for --before --rev 736da68. */
+      --dsw-alias-bg-layer-1: var(--dsw-alias-bg-overlay);
+      --dsw-alias-border-l3: var(--dsw-alias-border-l2);
+      --dsw-alias-state-business-primary: var(--dsw-alias-brand-primary);
       --demo-bg: #111317;
       --demo-surface: #181b21;
       --demo-surface-border: rgba(255, 255, 255, 0.09);
@@ -15,11 +19,11 @@
       --demo-font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
 
       /* DSH theme tokens consumed by client.js (dark defaults) */
-      --dsw-alias-bg-layer-1: #1a1d24;
+      --dsw-alias-bg-overlay: #1a1d24;
       --dsw-alias-bg-layer-2: #22262f;
       --dsw-alias-bg-layer-3: #2a2f3a;
-      --dsw-alias-border-l2: rgba(255, 255, 255, 0.08);
-      --dsw-alias-border-l3: rgba(255, 255, 255, 0.14);
+      --dsw-alias-border-l1: rgba(255, 255, 255, 0.08);
+      --dsw-alias-border-l2: rgba(255, 255, 255, 0.14);
       --dsw-alias-label-primary: #f0f2f5;
       --dsw-alias-label-secondary: #9aa3b2;
       --dsw-alias-label-tertiary: #737d8f;
@@ -27,7 +31,7 @@
       --dsw-alias-interactive-bg-hover: rgba(255, 255, 255, 0.07);
       --dsw-alias-button-primary-fill: #3b82f6;
       --dsw-alias-button-primary-hover: #2563eb;
-      --dsw-alias-state-business-primary: #60a5fa;
+      --dsw-alias-brand-primary: #60a5fa;
       --dsw-alias-state-error-primary: #f87171;
       --dsw-alias-state-warning-primary: #fbbf24;
     }
@@ -39,11 +43,11 @@
       --demo-shadow: 0 18px 44px rgba(17, 24, 39, 0.10);
       --demo-muted: #6b7280;
 
-      --dsw-alias-bg-layer-1: #ffffff;
+      --dsw-alias-bg-overlay: #ffffff;
       --dsw-alias-bg-layer-2: #f7f8fa;
       --dsw-alias-bg-layer-3: #eef0f4;
-      --dsw-alias-border-l2: rgba(17, 24, 39, 0.08);
-      --dsw-alias-border-l3: rgba(17, 24, 39, 0.14);
+      --dsw-alias-border-l1: rgba(17, 24, 39, 0.08);
+      --dsw-alias-border-l2: rgba(17, 24, 39, 0.14);
       --dsw-alias-label-primary: #15181e;
       --dsw-alias-label-secondary: #5a6372;
       --dsw-alias-label-tertiary: #7d8594;
@@ -51,7 +55,7 @@
       --dsw-alias-interactive-bg-hover: rgba(17, 24, 39, 0.055);
       --dsw-alias-button-primary-fill: #2563eb;
       --dsw-alias-button-primary-hover: #1d4ed8;
-      --dsw-alias-state-business-primary: #2563eb;
+      --dsw-alias-brand-primary: #2563eb;
       --dsw-alias-state-error-primary: #dc2626;
       --dsw-alias-state-warning-primary: #d97706;
     }

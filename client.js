@@ -119,8 +119,8 @@ window.__ModuleLoader__.load({
     const styles = `
       .usagehub, .usagehub-trigger {
         --ink:var(--dsw-alias-label-primary); --muted:var(--dsw-alias-label-secondary);
-        --accent:var(--dsw-alias-state-business-primary); --line:var(--dsw-alias-border-l2);
-        --hover:var(--dsw-alias-interactive-bg-hover); --warn:var(--dsw-alias-state-error-primary);
+        --accent:var(--dsw-alias-brand-primary); --line:var(--dsw-alias-border-l1);
+        --hover:var(--dsw-alias-bg-layer-2); --warn:var(--dsw-alias-state-error-primary);
         color:var(--ink); font:inherit; font-size:13px; line-height:1.45; font-variant-numeric:tabular-nums;
       }
       .usagehub { min-width:0; overflow-wrap:anywhere; container-type:inline-size }
@@ -142,7 +142,7 @@ window.__ModuleLoader__.load({
       .usagehub svg,.usagehub-trigger svg { flex:none }
       .usagehub-backdrop { position:fixed; inset:0; z-index:1000 }
       .usagehub-pop { position:fixed; box-sizing:border-box; overflow:auto; overscroll-behavior:contain;
-        background:var(--dsw-alias-bg-layer-1); border:1px solid var(--dsw-alias-border-l3); border-radius:15px;
+        background:var(--dsw-alias-bg-overlay); border:1px solid var(--dsw-alias-border-l2); border-radius:15px;
         box-shadow:0 10px 32px #1018271c,0 2px 6px #1018270a; padding:0 16px; scrollbar-width:thin }
       .usagehub .uh-line { display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap }
       .usagehub .uh-inline { display:flex; align-items:center; gap:7px }
@@ -163,7 +163,7 @@ window.__ModuleLoader__.load({
       .usagehub .uh-time { text-align:right; color:var(--muted); font-size:12px; display:inline-flex; justify-content:flex-end; align-items:center; gap:4px }
       .usagehub-settings .uh-time { width:220px }
       .usagehub-pop .uh-time { max-width:95px }
-      .usagehub .uh-track { grid-column:1/-1; height:4px; background:var(--dsw-alias-border-l3); border-radius:3px; overflow:hidden }
+      .usagehub .uh-track { grid-column:1/-1; height:4px; background:var(--dsw-alias-border-l2); border-radius:3px; overflow:hidden }
       .usagehub .uh-track i { display:block; height:100%; background:var(--accent); border-radius:inherit }
       .usagehub .uh-low .uh-track i { background:var(--warn) }
       .usagehub .uh-low strong { color:var(--warn) }
@@ -358,7 +358,7 @@ window.__ModuleLoader__.load({
             button(t('cancel'), () => setConfirm(false), { ref: cancel, disabled: busy }),
             button(t('confirm'), spend, { disabled: busy || !canReset })) ))
     }
-    function Provider({ id, ui }) {
+    function Provider({ id, ui, manage }) {
       const { states, t, now, detailed, busy } = ui
       const state = states[id] || { pending: true }
       const { data, failure, pending } = state
@@ -374,7 +374,10 @@ window.__ModuleLoader__.load({
           h('div', { className: 'uh-inline' },
             h('span', { className: failure && failure !== 'missing' ? 'uh-meta uh-error' : 'uh-meta', role: 'status' },
               [old && t('stale'), status].filter(Boolean).join(' · ')),
-            (detailed || failure) && button(`${failure ? t('retry') : t('refresh')} ${names[id]}`, () => ui.load(id, true), { disabled: pending || busy }, icon('refresh')))),
+            (detailed || failure) && button(`${failure ? t('retry') : t('refresh')} ${names[id]}`, () => {
+              manage.current?.focus()
+              ui.load(id, true)
+            }, { disabled: pending || busy }, icon('refresh')))),
         pending && !entry && h('div', { className: 'uh-skeleton', 'aria-hidden': true }),
         entry && !((entry.windows || entry.groups || entry.balances)?.length) && h('p', { className: 'uh-meta' }, t('empty')),
         entry && id === 'deepseek' && h(Balance, { entry, t }),
@@ -421,11 +424,14 @@ window.__ModuleLoader__.load({
         !onClose && h('style', null, styles),
         h('header', { className: 'uh-line' }, h('h3', null, t(detailed && onClose ? 'manage' : 'nav')),
           h('div', { className: 'uh-tools' },
-            button(t(refreshing ? 'refreshing' : 'refresh'), () => ids.forEach(id => ui.load(id, true)), { disabled: busy || refreshing || !ids.length }, icon('refresh')),
+            button(t(refreshing ? 'refreshing' : 'refresh'), () => {
+              manage.current?.focus()
+              ids.forEach(id => ui.load(id, true))
+            }, { disabled: busy || refreshing || !ids.length }, icon('refresh')),
             onClose && button(t(detailed ? 'back' : 'manage'), switchView, { ref: manage }, icon(detailed ? 'back' : 'manage')),
             onClose && button(t('close'), onClose, { autoFocus: true }, icon('close')))),
         notice && h('p', { role: 'status' }, t(notice)),
-        visible.map(id => h(Provider, { id, ui, key: id })),
+        visible.map(id => h(Provider, { id, ui, manage, key: id })),
         !visible.length && h('div', { className: 'uh-empty' }, t('setup'), button(t('manage'), switchView, { className: 'uh-action' })),
         !detailed && times.length > 0 && h('footer', { title: exact(stamp, t) }, `${t('updated')}: ${age}`))
     }
