@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Abonelik kullanım limitleri",
-    "description": "Yerel CLI oturumlarından Codex ve Antigravity kota pencerelerini ve reset haklarını gösterir. Composer altına Kullanım popover'ı, bir Ayarlar sayfası ve /kotalar komutunu ekler."
+    "title": "Kullanım ve limitler",
+    "description": "DeepSeek bakiyesini, Codex sıfırlama haklarını ve kalan Codex ve Antigravity kotalarını mesaj kutusunda veya Ayarlar’da gösterir."
   }
 }
