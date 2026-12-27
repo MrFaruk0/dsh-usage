@@ -24,6 +24,12 @@ const windowSchema = z.object({
 })
 const snapshotSchema = z.object({
   fetchedAt: z.number(),
+  deepseek: z.object({
+    ok: z.boolean(), error: z.string().nullable(), available: z.boolean().nullable(), text: z.string(),
+    balances: z.array(z.object({
+      currency: z.enum(['USD', 'CNY']), total: z.string().nullable(), granted: z.string().nullable(), toppedUp: z.string().nullable(),
+    })),
+  }),
   codex: z.object({
     ok: z.boolean(),
     error: z.string().nullable(),
@@ -64,10 +70,10 @@ const remote = createTypertRemoteInfo({
   methods: {
     'usagehub/read': method([refresh], snapshotCodec),
     'usagehub/readProvider': method([
-      parameter('provider', codec('provider', z.enum(['codex', 'antigravity']))),
+      parameter('provider', codec('provider', z.enum(['codex', 'antigravity', 'deepseek']))),
       parameter('mode', codec('mode', z.enum(['peek', 'normal', 'force']))),
     ], codec('providerResult', z.object({
-      fetchedAt: z.number(), entry: z.union([snapshotSchema.shape.codex, snapshotSchema.shape.antigravity]),
+      fetchedAt: z.number(), entry: z.union([snapshotSchema.shape.codex, snapshotSchema.shape.antigravity, snapshotSchema.shape.deepseek]),
     }).nullable())),
     'usagehub/consumeReset': method([idempotencyKey], resetCodec),
   },

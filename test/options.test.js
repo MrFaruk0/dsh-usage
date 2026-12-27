@@ -41,13 +41,20 @@ test('timeout rejects too-small, invalid and non-finite values', () => {
   }
 })
 
-test('locale supports English and Turkish only', () => {
+test('locale supports English, Turkish and Simplified Chinese', () => {
   assert.equal(normalizeLocale('tr'), 'tr')
   assert.equal(normalizeLocale('TR-tr'), 'tr')
+  assert.equal(normalizeLocale('zh'), 'zh-CN')
+  assert.equal(normalizeLocale('zh-CN'), 'zh-CN')
+  assert.equal(normalizeLocale('ZH-cn'), 'zh-CN')
+  assert.equal(normalizeLocale('zh_CN'), 'zh-CN')
+  assert.equal(normalizeLocale('zh-Hans'), 'zh-CN')
   assert.equal(normalizeLocale('en-US'), 'en')
   assert.equal(normalizeLocale('de'), 'en')
   assert.equal(normalizeLocale(undefined), 'en')
   assert.equal(resolveOptions({ locale: 'tr' }, {}).locale, 'tr')
   assert.equal(resolveOptions({}, { DSH_USAGE_LOCALE: 'tr-TR' }).locale, 'tr')
-  assert.equal(resolveOptions({ locale: 'en' }, { DSH_USAGE_LOCALE: 'tr' }).locale, 'en')
+  assert.equal(resolveOptions({ locale: 'zh-cn' }, {}).locale, 'zh-CN')
+  assert.equal(resolveOptions({}, { DSH_USAGE_LOCALE: 'zh-Hans' }).locale, 'zh-CN')
+  assert.equal(resolveOptions({ locale: 'en' }, { DSH_USAGE_LOCALE: 'zh-CN' }).locale, 'en')
 })

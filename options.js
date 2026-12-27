@@ -4,7 +4,10 @@ export const DEFAULT_TIMEOUT_MS = 20000
 export const MIN_TIMEOUT_MS = 3000
 
 export function normalizeLocale(value) {
-  return String(value ?? '').trim().toLowerCase().startsWith('tr') ? 'tr' : 'en'
+  const raw = String(value ?? '').trim().toLowerCase()
+  if (raw.startsWith('tr')) return 'tr'
+  if (raw.startsWith('zh')) return 'zh-CN'
+  return 'en'
 }
 
 function firstNonEmpty(...values) {
