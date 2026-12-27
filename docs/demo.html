@@ -8,10 +8,8 @@
   <style>
     :root {
       /* Compatibility aliases for --before --rev 736da68. */
-      --dsw-alias-bg-layer-1: var(--dsw-alias-bg-overlay);
       --dsw-alias-border-l3: var(--dsw-alias-border-l2);
-      --dsw-alias-state-business-primary: var(--dsw-alias-brand-primary);
-      --demo-bg: #111317;
+      --demo-bg: #151517;
       --demo-surface: #181b21;
       --demo-surface-border: rgba(255, 255, 255, 0.09);
       --demo-shadow: 0 18px 48px rgba(0, 0, 0, 0.42);
@@ -19,20 +17,22 @@
       --demo-font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
 
       /* DSH theme tokens consumed by client.js (dark defaults) */
-      --dsw-alias-bg-overlay: #1a1d24;
-      --dsw-alias-bg-layer-2: #22262f;
+      --dsw-alias-bg-overlay: #61666b;
+      --dsw-alias-bg-layer-1: #232324;
+      --dsw-alias-bg-layer-2: #2c2c2e;
       --dsw-alias-bg-layer-3: #2a2f3a;
       --dsw-alias-border-l1: rgba(255, 255, 255, 0.08);
-      --dsw-alias-border-l2: rgba(255, 255, 255, 0.14);
-      --dsw-alias-label-primary: #f0f2f5;
-      --dsw-alias-label-secondary: #9aa3b2;
+      --dsw-alias-border-l2: rgba(255, 255, 255, 0.12);
+      --dsw-alias-label-primary: #f9fafb;
+      --dsw-alias-label-secondary: #cfd3d6;
       --dsw-alias-label-tertiary: #737d8f;
       --dsw-alias-label-primary-foreground: #ffffff;
-      --dsw-alias-interactive-bg-hover: rgba(255, 255, 255, 0.07);
+      --dsw-alias-interactive-bg-hover: rgba(255, 255, 255, 0.08);
       --dsw-alias-button-primary-fill: #3b82f6;
       --dsw-alias-button-primary-hover: #2563eb;
-      --dsw-alias-brand-primary: #60a5fa;
-      --dsw-alias-state-error-primary: #f87171;
+      --dsw-alias-brand-primary: #f9fafb;
+      --dsw-alias-state-business-primary: #7aaaff;
+      --dsw-alias-state-error-primary: #f25a5a;
       --dsw-alias-state-warning-primary: #fbbf24;
     }
 
@@ -43,20 +43,22 @@
       --demo-shadow: 0 18px 44px rgba(17, 24, 39, 0.10);
       --demo-muted: #6b7280;
 
-      --dsw-alias-bg-overlay: #ffffff;
-      --dsw-alias-bg-layer-2: #f7f8fa;
+      --dsw-alias-bg-overlay: #e9ecf2;
+      --dsw-alias-bg-layer-1: #ffffff;
+      --dsw-alias-bg-layer-2: #ffffff;
       --dsw-alias-bg-layer-3: #eef0f4;
       --dsw-alias-border-l1: rgba(17, 24, 39, 0.08);
-      --dsw-alias-border-l2: rgba(17, 24, 39, 0.14);
-      --dsw-alias-label-primary: #15181e;
-      --dsw-alias-label-secondary: #5a6372;
+      --dsw-alias-border-l2: rgba(0, 0, 0, 0.1);
+      --dsw-alias-label-primary: #0f1115;
+      --dsw-alias-label-secondary: #61666b;
       --dsw-alias-label-tertiary: #7d8594;
       --dsw-alias-label-primary-foreground: #ffffff;
       --dsw-alias-interactive-bg-hover: rgba(17, 24, 39, 0.055);
       --dsw-alias-button-primary-fill: #2563eb;
       --dsw-alias-button-primary-hover: #1d4ed8;
-      --dsw-alias-brand-primary: #2563eb;
-      --dsw-alias-state-error-primary: #dc2626;
+      --dsw-alias-brand-primary: #0f1115;
+      --dsw-alias-state-business-primary: #4176e6;
+      --dsw-alias-state-error-primary: #ec1313;
       --dsw-alias-state-warning-primary: #d97706;
     }
 
@@ -521,6 +523,10 @@
             },
             async readProvider(provider, mode) {
               window.mockCalls.push([provider, mode])
+              if (config.scenario === 'old-host' && provider === 'deepseek') return { ok: false, error: { code: 'gateway/bad-request' } }
+              if (config.scenario === 'wallet-error' && provider === 'deepseek' && mode === 'normal') {
+                return { ok: true, value: { entry: { ok: false, error: 'walletFailed' } } }
+              }
               if (activeFixtures.pendingForever) return new Promise(() => {})
               const entry = activeFixtures[provider]
               if (!entry) return { ok: true, value: null }

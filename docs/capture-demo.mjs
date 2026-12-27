@@ -234,6 +234,8 @@ async function main() {
       ensureDir(smokeDir)
 
       const variants = [
+        { name: 'old-host', width: 480, height: 720, view: 'popover', open: '1', theme: 'dark', locale: 'en', scenario: 'old-host' },
+        { name: 'wallet-error', width: 480, height: 720, view: 'popover', open: '1', theme: 'dark', locale: 'tr', scenario: 'wallet-error' },
         { name: 'wallets', width: 320, height: 500, view: 'popover', open: '1', theme: 'light', locale: 'tr', scenario: 'wallets' },
         { name: 'stale', width: 320, height: 520, view: 'popover', open: '1', theme: 'dark', locale: 'en', scenario: 'stale' },
         { name: 'tr-settings', width: 320, height: 620, view: 'settings', open: '0', theme: 'light', locale: 'tr', scenario: 'disconnected' },
@@ -264,6 +266,20 @@ async function main() {
         await page.screenshot({ path: outPath, fullPage: opts.view === 'settings' })
         const panel = page.locator('.usagehub')
         const text = await panel.innerText()
+        if (opts.view === 'popover') {
+          const color = await page.locator('.usagehub-pop').evaluate(el => getComputedStyle(el).backgroundColor)
+          assert.equal(color, opts.theme === 'dark' ? 'rgb(35, 35, 36)' : 'rgb(255, 255, 255)')
+        }
+        if (name === 'old-host') {
+          assert.match(text, /Quit DSH completely/)
+          assert.doesNotMatch(text, /Sign in to DeepSeek/)
+          assert.match(text, /72% left/)
+        }
+        if (name === 'wallet-error') {
+          assert.match(text, /Cüzdan okunamadı/)
+          await page.getByRole('button', { name: 'Tekrar dene DeepSeek' }).click()
+          await page.getByText('API kullanılabilir').waitFor()
+        }
         assert.ok(await panel.evaluate(el => el.scrollWidth <= el.clientWidth + 1), `Horizontal overflow: ${name}`)
         if (name === 'wallets') assert.ok(text.includes('0,00000000000000000005') && text.includes('CNY'))
         if (name === 'single') assert.equal(await panel.locator('section').count(), 1)

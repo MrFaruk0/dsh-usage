@@ -92,6 +92,14 @@ window.__ModuleLoader__.load({
       unauthorized: ['Check your API key', 'API anahtarını kontrol et', '请检查 API 密钥'],
       rateLimited: ['Too many requests. Try later.', 'Çok fazla istek. Daha sonra dene.', '请求过于频繁，请稍后重试。'],
       malformed: ['Invalid balance response', 'Geçersiz bakiye yanıtı', '余额响应格式无效'],
+      host: ['Host unavailable', 'Host yanıt vermiyor', 'Host 不可用'],
+      restart: ['Quit DSH completely and reopen it to load the updated plugin. Refresh only reads data.', 'Güncel eklentiyi yüklemek için DSH’yi tamamen kapatıp yeniden aç. Yenile yalnızca verileri okur.', '请完全退出并重新打开 DSH，以加载更新后的插件。刷新只会重新读取数据。'],
+      forbidden: ['Owner access required', 'Yalnızca hesap sahibi erişebilir', '仅限所有者访问'],
+      walletFailed: ['Wallet unavailable', 'Cüzdan okunamadı', '无法获取钱包余额'],
+      walletHelp: ['Check the balance in DSH → Account. If it is unavailable there too, check the connection and session.', 'DSH → Hesap bölümündeki bakiyeyi kontrol et. Orada da görünmüyorsa bağlantıyı ve oturumu kontrol et.', '请在 DSH 的账户页检查余额。若该页也无法显示，请检查网络和登录状态。'],
+      network: ['Cannot reach DeepSeek API', 'DeepSeek API’ye ulaşılamıyor', '无法连接 DeepSeek API'],
+      apiFailed: ['DeepSeek API error', 'DeepSeek API hatası', 'DeepSeek API 错误'],
+      credentials: ['DSH could not resolve credentials', 'DSH hesap bilgilerine erişemedi', 'DSH 无法读取凭据'],
       empty: ['No data reported', 'Veri bildirilmedi', '暂无数据'],
       setup: ['No providers to show', 'Gösterilecek sağlayıcı yok', '暂无可显示的服务商'],
       visible: ['Show in Usage', 'Kullanımda göster', '在用量面板中显示'],
@@ -119,8 +127,8 @@ window.__ModuleLoader__.load({
     const styles = `
       .usagehub, .usagehub-trigger {
         --ink:var(--dsw-alias-label-primary); --muted:var(--dsw-alias-label-secondary);
-        --accent:var(--dsw-alias-brand-primary); --line:var(--dsw-alias-border-l1);
-        --hover:var(--dsw-alias-bg-layer-2); --warn:var(--dsw-alias-state-error-primary);
+        --accent:var(--dsw-alias-state-business-primary,var(--dsw-alias-brand-primary)); --line:var(--dsw-alias-border-l2);
+        --hover:var(--dsw-alias-interactive-bg-hover,var(--dsw-alias-bg-layer-2)); --warn:var(--dsw-alias-state-error-primary);
         color:var(--ink); font:inherit; font-size:13px; line-height:1.45; font-variant-numeric:tabular-nums;
       }
       .usagehub { min-width:0; overflow-wrap:anywhere; container-type:inline-size }
@@ -142,7 +150,7 @@ window.__ModuleLoader__.load({
       .usagehub svg,.usagehub-trigger svg { flex:none }
       .usagehub-backdrop { position:fixed; inset:0; z-index:1000 }
       .usagehub-pop { position:fixed; box-sizing:border-box; overflow:auto; overscroll-behavior:contain;
-        background:var(--dsw-alias-bg-overlay); border:1px solid var(--dsw-alias-border-l2); border-radius:15px;
+        background:var(--dsw-alias-bg-layer-1); border:1px solid var(--dsw-alias-border-l2); border-radius:15px;
         box-shadow:0 10px 32px #1018271c,0 2px 6px #1018270a; padding:0 16px; scrollbar-width:thin }
       .usagehub .uh-line { display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap }
       .usagehub .uh-inline { display:flex; align-items:center; gap:7px }
@@ -210,7 +218,7 @@ window.__ModuleLoader__.load({
       return h('button', { type: 'button', onClick, 'aria-label': label, title: label, ...props }, child)
     }
     function unwrap(result) {
-      if (!result.ok) throw new Error('RPC failed')
+      if (!result.ok) throw new Error(result.error?.code === 'usagehub/forbidden' ? 'forbidden' : 'host')
       return result.value
     }
     function bindOperations(ctx) {
@@ -266,7 +274,9 @@ window.__ModuleLoader__.load({
             update({ pending: false, failure, ...(authErrors.includes(failure) && { data: null }) })
           }
         }
-        void run().catch(() => update({ pending: false, failure: 'failed' }))
+        // A rejected RPC (including a v0.2 Host rejecting 'deepseek') is not
+        // a provider failure. Never display the raw Typert error or its payload.
+        void run().catch(error => update({ pending: false, failure: error?.message === 'forbidden' ? 'forbidden' : 'host' }))
       }
       useEffect(() => {
         mounted.current = true
@@ -365,6 +375,8 @@ window.__ModuleLoader__.load({
       const entry = data?.entry
       const old = stale(state, now)
       const problem = failure && t(Object.hasOwn(messages, failure) ? failure : 'failed')
+      const hint = failure === 'host' ? 'restart' : failure === 'walletFailed' ? 'walletHelp'
+        : detailed && authErrors.includes(failure) ? id : null
       const status = pending ? t('refreshing') : problem || (old ? '' : entry?.available ? t('yes') : detailed ? t('connected') : '')
       const rows = windows => windows.map((w, i) => h(WindowRow, { w, ui, key: i }))
       return h('section', { 'aria-label': names[id], 'aria-busy': !!pending },
@@ -383,7 +395,7 @@ window.__ModuleLoader__.load({
         entry && id === 'deepseek' && h(Balance, { entry, t }),
         entry && id === 'codex' && h(Fragment, null, rows(entry.windows), h(Credits, { entry, ui })),
         entry && id === 'antigravity' && entry.groups.map((group, i) => h(Fragment, { key: i }, h('div', { className: 'uh-sub' }, group.name), rows(group.windows))),
-        detailed && !entry && !pending && h('p', { className: 'uh-meta' }, t(id)),
+        hint && h('p', { className: 'uh-meta' }, t(hint)),
         detailed && h('div', { className: 'uh-line uh-meta' },
           h('label', null, h('input', { type: 'checkbox', checked: !ui.hiddenIds.includes(id), onChange: () => ui.toggle(id), 'aria-label': `${t('visible')}: ${names[id]}` }), t('visible')),
           data && `${t('updated')}: ${exact(data.fetchedAt, t)}`))

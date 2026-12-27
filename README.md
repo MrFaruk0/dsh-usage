@@ -66,6 +66,8 @@ The Host runs trusted local CLIs with fixed arguments and no shell. The CLIs con
 | Symptom | Try |
 | --- | --- |
 | Missing button or provider | Check DSH compatibility, reload and open a new session. Check visibility and connection status in Settings. |
+| Only DeepSeek fails after upgrading | Fully quit DSH (including the tray process), then reopen it. Refresh and browser reload do not replace a running v0.2 Host, whose RPC rejects the new provider. |
+| Wallet unavailable | Check **Settings → Account** in DSH. The plugin uses that same wallet service and does not need a second key for sign-in. |
 | CLI not found | Restart DSH after changing `PATH`, or set the binary override to a trusted absolute executable path. |
 | Balance unavailable | Verify the official API origin and credential or sign in to DSH. On 401/403 check the key; on 429 wait before retrying. Missing data is not zero. |
 | Last known / timeout | Refresh just that provider. A slow CLI does not block other rows. DSH's own wallet request can finish after the plugin's deadline. |
