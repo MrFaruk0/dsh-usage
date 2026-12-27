@@ -18,7 +18,7 @@ test('only exact official API-key candidates and grants are accepted', async () 
   const source = balanceSource({ get: name => name === 'deepseekAuth' ? auth : null }, 'en', 'test')
   const run = () => read(() => { calls++; return Response.json(payload) }, { resolveKey: source })
   candidate.endpoint = 'https://api.deepseek.com.example.org/user/balance'
-  assert.equal((await run()).error, 'missing')
+  assert.equal((await run()).error, 'unsupported')
   assert.equal(resolved, 0)
   candidate.endpoint = endpoint
   grant.kind = 'account'

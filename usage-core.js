@@ -1,6 +1,6 @@
 // Local subscription usage readers for DSH.
 //
-// No credentials are read, copied or stored here. Codex app-server uses the
+// DeepSeek authorization is isolated in balance.js. Codex app-server uses the
 // existing Codex sign-in and `agy usage --json` uses the existing Antigravity
 // CLI sign-in. Both child processes receive a fixed argument list and are
 // spawned without a shell.
@@ -290,6 +290,7 @@ function codexRpc(binary, timeoutMs, method, params, signal) {
     }
     if (signal) signal.addEventListener('abort', onAbort, { once: true })
     timer = setTimeout(() => finish(cliError('timeout', 'Codex app-server timed out')), timeoutMs)
+    child.stdin.on('error', () => finish(cliError('failed', 'Codex input closed')))
     child.stderr.setEncoding('utf8')
     child.stderr.on('data', chunk => { stderr = (stderr + chunk).slice(-2000) })
     child.on('error', error => finish(sanitizeSpawnError(error)))
@@ -302,15 +303,18 @@ function codexRpc(binary, timeoutMs, method, params, signal) {
       try { child.stdin.write(JSON.stringify(message) + '\n') }
       catch (error) { finish(sanitizeSpawnError(error)) }
     }
+    let initialized = false
     const onLine = line => {
-      if (!line.trim()) return
+      if (settled || !line.trim()) return
       let message
       try { message = JSON.parse(line) } catch { return }
-      if (message.id === 1) {
+      if (!message || typeof message !== 'object') return
+      if (message.id === 1 && !initialized) {
         if (message.error) return finish(sanitizeRpcError(message.error, 'Codex initialize error'))
+        initialized = true
         send({ jsonrpc: '2.0', method: 'initialized' })
         send({ jsonrpc: '2.0', id: 2, method, params })
-      } else if (message.id === 2) {
+      } else if (message.id === 2 && initialized) {
         if (message.error) return finish(sanitizeRpcError(message.error, 'Codex RPC error'))
         finish(null, message.result)
       } else if (message.id !== undefined && typeof message.method === 'string') {

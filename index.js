@@ -20,6 +20,7 @@ export function apply(ctx, rawConfig = {}) {
   if (ctx.commands) {
     const command = {
       name: 'kotalar',
+      recordInput: false,
       description: locale === 'zh-CN' ? '查看 Codex 和 Antigravity 剩余额度及 DeepSeek 余额' : locale === 'tr'
         ? 'Codex ve Antigravity kalan kullanım haklarını ve DeepSeek bakiyesini göster'
         : 'Show remaining Codex and Antigravity quotas and DeepSeek balance',
@@ -44,7 +45,10 @@ export function apply(ctx, rawConfig = {}) {
     // agent-specific definitions always shadow the optional alias.
     if (ctx.commands.find) ctx.effect(() => {
       try { return ctx.commands.register({ ...command, name: 'usage' }) }
-      catch { return () => {} }
+      catch (error) {
+        if (!/already registered|duplicate/i.test(error?.message)) throw error
+        return () => {}
+      }
     }, 'dsh-usage optional /usage alias')
   }
 

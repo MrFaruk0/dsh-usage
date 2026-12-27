@@ -26,7 +26,7 @@ export function balanceSource(ctx, locale, version) {
     }
     signal.throwIfAborted()
     const wallets = await account?.getBalance({ version, locale, timezoneOffsetSeconds: -new Date().getTimezoneOffset() * 60 })
-    return wallets ? { wallets } : { error: auth && !candidate ? 'unsupported' : 'missing' }
+    return wallets ? { wallets } : { error: auth && candidate?.endpoint !== endpoint ? 'unsupported' : 'missing' }
   }
 }
 
@@ -110,6 +110,9 @@ export async function readBalance({ resolveKey, timeoutMs, signal, locale, reque
       abort.addEventListener('abort', stop, { once: true })
     })
     return await Promise.race([run(), cancelled])
-  } catch { return fail(abort.aborted ? 'timeout' : 'failed') }
+  } catch (error) {
+    if (error?.code === 'INVALID_CREDENTIAL') return fail('unauthorized')
+    return fail(abort.aborted ? 'timeout' : 'failed')
+  }
   finally { if (stop) abort.removeEventListener('abort', stop) }
 }
