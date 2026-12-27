@@ -25,7 +25,10 @@ export function balanceSource(ctx, locale, version) {
       }
     }
     signal.throwIfAborted()
-    const wallets = await account?.getBalance({ version, locale, timezoneOffsetSeconds: -new Date().getTimezoneOffset() * 60 })
+    let wallets
+    try {
+      wallets = await account?.getBalance({ version, locale, timezoneOffsetSeconds: -new Date().getTimezoneOffset() * 60 })
+    } catch { return { error: 'walletFailed' } }
     return wallets ? { wallets } : { error: auth && candidate?.endpoint !== endpoint ? 'unsupported' : 'missing' }
   }
 }
@@ -33,14 +36,14 @@ export function balanceSource(ctx, locale, version) {
 // Account wallets have neither an API availability flag nor an authoritative
 // total. Do not infer either, even if both wallet types are present.
 function fromWallets(wallets, locale, fail) {
-  if (wallets.status !== 'ready') return fail('failed')
+  if (wallets.status !== 'ready') return fail('walletFailed')
   const balances = []
   const L = labels[locale] ?? labels.en
   const lines = []
   for (const [field, rows, label] of [['toppedUp', wallets.value, L[2]], ['granted', wallets.bonusWallets, L[3]]]) {
     if (!Array.isArray(rows) || rows.length > 2) return fail('malformed')
     for (const { currency, balance } of rows) {
-      if (!['USD', 'CNY'].includes(currency) || typeof balance !== 'string' || !/^-?\d{1,32}(?:\.\d{1,32})?(?:[Ee][+-]?\d{1,2})?$/.test(balance)) return fail('malformed')
+      if (!['USD', 'CNY'].includes(currency) || typeof balance !== 'string' || !/^-?(?:\d{1,32}(?:\.\d{0,32})?|\.\d{1,32})(?:[Ee][+-]?\d{1,2})?$/.test(balance)) return fail('malformed')
       let row = balances.find(b => b.currency === currency)
       if (!row) balances.push(row = { currency, total: null, granted: null, toppedUp: null })
       if (row[field] !== null) return fail('malformed')
@@ -81,15 +84,18 @@ async function readBody(response) {
 export async function readBalance({ resolveKey, timeoutMs, signal, locale, request = fetch }) {
   const L = labels[locale] ?? labels.en
   const fail = error => ({ ok: false, error, available: null, balances: [], text: L[error === 'missing' ? 4 : 5] })
-  const deadline = AbortSignal.timeout(timeoutMs)
+  const deadline = AbortSignal.timeout(Math.max(1, Math.floor(timeoutMs)))
   const abort = signal ? AbortSignal.any([signal, deadline]) : deadline
+  let stage = 'credentials'
   const run = async () => {
     const { key, error, wallets } = await resolveKey(abort)
     if (wallets) return fromWallets(wallets, locale, fail)
+    if (error === 'walletFailed') return fail('walletFailed')
     if (error === 'unsupported') return fail('unsupported')
     if (!key) return fail('missing')
     if (typeof key !== 'string' || !/^[\x21-\x7e]{1,512}$/.test(key)) return fail('unauthorized')
     abort.throwIfAborted()
+    stage = 'network'
     const response = await request(endpoint, {
       method: 'GET', redirect: 'error', credentials: 'omit', cache: 'no-store', signal: abort,
       headers: { Authorization: `Bearer ${key}`, Accept: 'application/json' },
@@ -97,7 +103,7 @@ export async function readBalance({ resolveKey, timeoutMs, signal, locale, reque
     if (response.status !== 200) {
       await response.body?.cancel()
       if ([401, 403].includes(response.status)) return fail('unauthorized')
-      return fail(response.status === 429 ? 'rateLimited' : 'failed')
+      return fail(response.status === 429 ? 'rateLimited' : 'apiFailed')
     }
     return normalizeBalance(await readBody(response), locale) ?? fail('malformed')
   }
@@ -112,7 +118,7 @@ export async function readBalance({ resolveKey, timeoutMs, signal, locale, reque
     return await Promise.race([run(), cancelled])
   } catch (error) {
     if (error?.code === 'INVALID_CREDENTIAL') return fail('unauthorized')
-    return fail(abort.aborted ? 'timeout' : 'failed')
+    return fail(abort.aborted || error?.cause?.code === 'UND_ERR_CONNECT_TIMEOUT' ? 'timeout' : stage)
   }
   finally { if (stop) abort.removeEventListener('abort', stop) }
 }

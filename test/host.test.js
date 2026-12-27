@@ -2,6 +2,24 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { apply } from '../index.js'
 
+test('owner can peek, read and force-refresh a signed-in wallet through the registered Host RPC', async () => {
+  let remote, calls = 0
+  const account = { getBalance: async () => ({ status: 'ready', value: [{ currency: 'CNY', balance: `${++calls}.25` }], bonusWallets: [] }) }
+  const ctx = {
+    invocation: { peer: { id: 'fixture', principal: { kind: 'owner' } } },
+    get: name => name === 'deepseekAccount' ? account : undefined,
+    plugin: service => { remote = service.prototype },
+  }
+  const dispose = apply(ctx)
+  const read = mode => remote.readProvider.call({ ctx }, 'deepseek', mode)
+  try {
+    assert.equal(await read('peek'), null)
+    assert.equal((await read('normal')).entry.balances[0].toppedUp, '1.25')
+    assert.equal((await read('force')).entry.balances[0].toppedUp, '2.25')
+    assert.equal(calls, 2)
+  } finally { dispose() }
+})
+
 test('alias collision leaves /kotalar intact and non-owners cannot start reads or resets', async () => {
   const names = []
   let remote

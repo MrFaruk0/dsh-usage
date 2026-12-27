@@ -80,12 +80,24 @@ test('malformed, duplicate, oversized and non-decimal responses fail closed', as
 })
 
 test('status and thrown errors never expose request, key or body', async () => {
-  for (const [status, error] of [[401, 'unauthorized'], [403, 'unauthorized'], [429, 'rateLimited'], [503, 'failed'], [302, 'failed']]) {
+  for (const [status, error] of [[401, 'unauthorized'], [403, 'unauthorized'], [429, 'rateLimited'], [503, 'apiFailed'], [302, 'apiFailed']]) {
     const result = await read(() => new Response('fixture-only', { status }))
     assert.equal(result.error, error)
     assert.ok(!JSON.stringify(result).includes('fixture-only'))
   }
   assert.ok(!JSON.stringify(await read(() => { throw Error('fixture-only') })).includes('fixture-only'))
+})
+
+test('distinguishes transport, credential and DSH wallet failures without exposing provider errors', async () => {
+  const reject = () => { throw Error('fixture-only') }
+  assert.equal((await read(reject)).error, 'network')
+  assert.equal((await read(reject, { resolveKey: reject })).error, 'credentials')
+  for (const getBalance of [reject, () => ({ status: 'failed' })]) {
+    const source = balanceSource({ get: id => id === 'deepseekAccount' ? { getBalance } : undefined }, 'en', 'test')
+    const result = await read(reject, { resolveKey: source })
+    assert.equal(result.error, 'walletFailed')
+    assert.ok(!JSON.stringify(result).includes('fixture-only'))
+  }
 })
 
 test('deadline aborts the request and covers credential resolution', async () => {
