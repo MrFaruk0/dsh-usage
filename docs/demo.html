@@ -339,8 +339,8 @@
           resetCount: 2,
           canReset: true,
           resetCredits: [
-            { title: 'Reset credit', description: 'Synthetic demo credit', expiresAt: nowSec + 18 * 86400 },
-            { title: null, description: null, expiresAt: nowSec + 32 * 86400 },
+            { id: 'credit-demo-1', title: 'Reset credit', description: 'Synthetic demo credit', expiresAt: nowSec + 18 * 86400 },
+            { id: 'credit-demo-2', title: null, description: null, expiresAt: nowSec + 32 * 86400 },
           ],
         }
         defaultCodex.text = formatTextCodex(defaultCodex)
@@ -388,7 +388,7 @@
               ok: true, error: null, planType: 'plus',
               windows: [{ id: 'primary', label: '5h limit', durationMinutes: 300, usedPercent: 18, remainingPercent: 82, resetsAt: nowSec + 4 * 3600 + 5 * 60 }],
               resetCount: 1, canReset: true,
-              resetCredits: [{ title: 'Reset credit', description: 'Synthetic demo credit', expiresAt: nowSec + 12 * 86400 }],
+              resetCredits: [{ id: 'credit-single-1', title: 'Reset credit', description: 'Synthetic demo credit', expiresAt: nowSec + 12 * 86400 }],
               text: 'Plan: plus\n5h limit: 82% left\nReset credit: 1 available',
             },
             antigravity: { ok: false, error: 'missing' },
@@ -411,7 +411,7 @@
                 { id: 'secondary', label: 'Weekly limit', durationMinutes: 10080, usedPercent: 91, remainingPercent: 9, resetsAt: nowSec + 11 * 3600 + 15 * 60 },
               ],
               resetCount: 1, canReset: true,
-              resetCredits: [{ title: 'Reset credit', description: 'Synthetic demo credit', expiresAt: nowSec + 9 * 86400 }],
+              resetCredits: [{ id: 'credit-low-1', title: 'Reset credit', description: 'Synthetic demo credit', expiresAt: nowSec + 9 * 86400 }],
               text: 'Plan: pro\n5h limit: 7% left\nWeekly limit: 9% left\nReset credit: 1 available',
             },
             antigravity: {
@@ -539,19 +539,24 @@
               }
               return { ok: true, value: { fetchedAt: activeFixtures.fetchedAt, entry } }
             },
-            async consumeReset(idempotencyKey) {
-              window.mockCalls.push(['reset'])
+            async consumeReset(idempotencyKey, creditId = null) {
+              window.mockCalls.push(['reset', creditId])
               if (activeFixtures.codex && activeFixtures.codex.ok && activeFixtures.codex.resetCount > 0) {
+                const credits = Array.isArray(activeFixtures.codex.resetCredits) ? activeFixtures.codex.resetCredits.slice() : []
+                const idx = creditId ? credits.findIndex((c) => c.id === creditId) : 0
+                if (idx >= 0) credits.splice(idx, 1)
+                const nextCount = Math.max(0, activeFixtures.codex.resetCount - 1)
                 activeFixtures.codex = {
                   ...activeFixtures.codex,
-                  resetCount: Math.max(0, activeFixtures.codex.resetCount - 1),
-                  canReset: activeFixtures.codex.resetCount - 1 > 0,
+                  resetCount: nextCount,
+                  canReset: nextCount > 0,
+                  resetCredits: credits,
                   windows: activeFixtures.codex.windows.map((w) => ({ ...w, usedPercent: 0, remainingPercent: 100 })),
                 }
                 activeFixtures.codex.text = formatTextCodex(activeFixtures.codex)
                 return { ok: true, value: { outcome: 'reset', message: 'Reset credit was used; eligible rate-limit windows were reset.' } }
               }
-              return { ok: true, value: { outcome: 'no_credit', message: 'No reset credit is available.' } }
+              return { ok: true, value: { outcome: 'noCredit', message: 'No reset credit is available.' } }
             },
           },
         }
@@ -700,6 +705,9 @@
             if (trigger) trigger.click()
             await new Promise((r) => setTimeout(r, activeFixtures.pendingForever ? 100 : 220))
             if (config.scenario === 'confirm') {
+              const resetsToggle = document.querySelector('.usagehub-resets-toggle')
+              if (resetsToggle) resetsToggle.click()
+              await new Promise((r) => setTimeout(r, 100))
               const resetBtn = document.querySelector('.usagehub-reset-button')
               if (resetBtn) resetBtn.click()
               await new Promise((r) => setTimeout(r, 120))

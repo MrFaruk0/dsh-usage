@@ -192,26 +192,33 @@ async function main() {
       await waitStable(page, 260)
       await snap('02-open.png', 2000)
 
-      // 3. Click real reset credit button -> confirm panel visible
-      const resetBtn = page.locator('.usagehub-reset-button')
-      if (await resetBtn.count()) {
-        await resetBtn.click()
-        await waitStable(page, 220)
-        await snap('03-confirm.png', 2100)
+      // 3. Click resets toggle -> show available reset credits, then click first Use -> confirm panel visible
+      const toggleBtn = page.locator('.usagehub-resets-toggle')
+      if (await toggleBtn.count()) {
+        await toggleBtn.click()
+        await waitStable(page, 240)
+        await snap('03-resets-list.png', 1600)
 
-        // 4. Click cancel button -> back to normal panel
-        const cancelBtn = page.locator('.usagehub-confirm button').first()
-        if (await cancelBtn.count()) {
-          await cancelBtn.click()
-          await waitStable(page, 200)
-          await snap('04-after-cancel.png', 1100)
+        const resetBtn = page.locator('.usagehub-reset-button').first()
+        if (await resetBtn.count()) {
+          await resetBtn.click()
+          await waitStable(page, 220)
+          await snap('04-confirm.png', 2100)
+
+          // 4. Click cancel button -> back to resets list
+          const cancelBtn = page.locator('.usagehub-confirm button').first()
+          if (await cancelBtn.count()) {
+            await cancelBtn.click()
+            await waitStable(page, 200)
+            await snap('05-after-cancel.png', 1000)
+          }
         }
       }
 
       // 5. Close popover via Escape
       await page.keyboard.press('Escape')
       await waitStable(page, 220)
-      await snap('05-closed-end.png', 700)
+      await snap('06-closed-end.png', 700)
 
       await context.close()
       const manifestPath = path.join(framesDir, 'manifest.json')
@@ -286,28 +293,67 @@ async function main() {
         if (name === 'disconnected') assert.match(text, /No providers to show/)
         if (name === 'stale') {
           assert.match(text, /Last known/)
-          assert.ok(await panel.locator('.usagehub-reset-button').isDisabled())
+          await panel.locator('.usagehub-resets-toggle').click()
+          assert.ok(await panel.locator('.usagehub-reset-button').first().isDisabled())
         }
         if (name === 'loading') assert.equal(await panel.locator('.uh-skeleton').count(), 3)
         if (name === 'partial') assert.match(text, /Request timed out/)
-        if (name === 'zero') assert.match(text, /Insufficient balance/)
+        if (name === 'zero') {
+          assert.match(text, /Insufficient balance/)
+          assert.match(text, /Resets:\s*0/)
+          await panel.locator('.usagehub-resets-toggle').click()
+          await panel.getByText('No reset credits available.').waitFor()
+        }
         if (name === 'low') assert.ok(await panel.locator('.uh-low').count())
-        if (name === 'tr-dark-popover') assert.match(text, /Kullanım ve limitler/)
+        if (name === 'en-dark-popover') {
+          assert.match(text, /Resets:\s*2/)
+          await panel.locator('.usagehub-resets-toggle').click()
+          assert.equal(await panel.locator('.usagehub-reset-button').count(), 2)
+          await waitStable(page, 220)
+          await page.screenshot({ path: path.join(smokeDir, 'en-dark-popover-resets.png') })
+          assert.ok(await panel.evaluate(el => el.scrollWidth <= el.clientWidth + 1), 'Horizontal overflow: en-dark-popover-resets')
+          await panel.locator('.usagehub-reset-button').nth(1).click()
+          await panel.locator('.usagehub-confirm button').last().click()
+          await panel.getByText('Eligible limits reset.').waitFor()
+          assert.deepEqual(await page.evaluate(() => window.mockCalls.find(([id]) => id === 'reset')), ['reset', 'credit-demo-2'])
+          assert.match(await panel.innerText(), /Resets:\s*1/)
+        }
+        if (name === 'tr-dark-popover') {
+          assert.match(text, /Kullanım ve limitler/)
+          assert.match(text, /Sıfırlama hakkı:\s*2/)
+          await panel.locator('.usagehub-resets-toggle').click()
+          await panel.locator('.usagehub-reset-button').first().click()
+          await waitStable(page, 220)
+          await page.screenshot({ path: path.join(smokeDir, 'tr-dark-popover-confirm.png') })
+          assert.ok(await panel.evaluate(el => el.scrollWidth <= el.clientWidth + 1), 'Horizontal overflow: tr-dark-popover-confirm')
+        }
         if (name === 'zh-CN-dark-popover') assert.match(text, /用量与限额/)
         const selectors = {
           trigger: await page.locator('.usagehub-trigger').count(),
           pop: await page.locator('.usagehub-pop').count(),
           settings: await page.locator('.usagehub-settings').count(),
+          resetsToggle: await page.locator('.usagehub-resets-toggle').count(),
           resetButton: await page.locator('.usagehub-reset-button').count(),
           confirm: await page.locator('.usagehub-confirm').count(),
         }
         if (name === 'confirm') {
           assert.equal(await page.evaluate(() => document.activeElement.innerText), 'Cancel')
           await page.keyboard.press('Escape')
-          await page.locator('.usagehub-reset-button').waitFor()
+          await page.locator('.usagehub-reset-button').first().waitFor()
+          assert.equal(await page.locator('.usagehub-confirm').count(), 0)
           await page.keyboard.press('Escape')
           await page.locator('.usagehub-pop').waitFor({ state: 'detached' })
           assert.ok(await page.evaluate(() => document.activeElement.matches('.usagehub-trigger') && !window.mockCalls.some(([id]) => id === 'reset')))
+        }
+        if (name === 'single') {
+          assert.match(text, /Resets:\s*1/)
+          await panel.locator('.usagehub-resets-toggle').click()
+          assert.equal(await panel.locator('.usagehub-reset-button').count(), 1)
+          await panel.locator('.usagehub-reset-button').first().click()
+          await panel.locator('.usagehub-confirm button').last().click()
+          await panel.getByText('Eligible limits reset.').waitFor()
+          assert.deepEqual(await page.evaluate(() => window.mockCalls.find(([id]) => id === 'reset')), ['reset', 'credit-single-1'])
+          assert.match(await panel.innerText(), /Resets:\s*0/)
         }
         if (name === 'en-light-popover') {
           await page.getByRole('button', { name: 'Manage providers' }).click()

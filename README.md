@@ -45,7 +45,7 @@ USD and CNY are displayed separately. Total, topped-up and granted amounts are d
 - Bars represent **remaining**, not used, quota. At 10% or less the value is highlighted. Durations and group names come from the CLIs. Hover the clock for the local reset date or open provider details.
 - Refresh bypasses the 15-second freshness window and joins an ongoing read. Reopening can show the last successful read for up to five minutes. A failed refresh marks retained data as last known. Countdown updates are local; there is no background polling.
 - **Show in Usage** controls the compact view, not the account. Hidden providers remain accessible in Settings and text commands. The browser saves only hidden provider IDs.
-- **Use reset credit** opens a confirmation. Only **Yes, use credit** requests an irreversible Codex reset. Cancel or Escape backs out. No automatic spending or reset retries. After an uncertain result, check your credits first.
+- Under Codex, click **Resets: N** to expand available reset credits. Click **Use** on a specific credit to open an inline confirmation; only **Yes, use** requests an irreversible Codex reset for that credit. Cancel or Escape backs out. No automatic spending or reset retries. After an uncertain result, check your credits first.
 - `/kotalar` and `/usage` (if available) return an owner-only text snapshot without a model request. **DSH can save command results in session history**. Prefer the popover in sessions you share.
 
 ### Host options

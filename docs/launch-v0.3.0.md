@@ -10,7 +10,7 @@ How much quota is left, and when does it reset? Open **Usage** below the DeepSee
 
 - **DeepSeek:** See the official API balance, including topped-up and granted amounts, or view the wallets returned by your DSH sign-in. USD and CNY stay separate. No invented spending limits.
 - **Codex and Antigravity:** Compare remaining percentages and reset countdowns. Open Settings for exact local times, individual refresh and provider visibility.
-- **Safer recovery:** A slow provider no longer holds up the view. Last-known data is marked, and unverified Codex data cannot start a reset. Using a reset credit still requires two explicit steps.
+- **Safer recovery & Codex resets:** A slow provider no longer holds up the view. Last-known data is marked, and unverified Codex data cannot start a reset. Under Codex, click **Resets: N** to view available reset credits and redeem a specific credit through a two-step inline confirmation.
 - **Languages:** English, Turkish and Simplified Chinese. Use `/kotalar` or `/usage` when the alias is free.
 
 ![Usage panel with synthetic balances and quotas](https://raw.githubusercontent.com/MrFaruk0/dsh-usage/main/docs/demo.png)
